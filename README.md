@@ -50,7 +50,30 @@ Untuk menghentikan server, tekan `Ctrl + C` di terminal.
 
 Backend membaca `GEMINI_API_KEY` hanya dari `.env`; key tidak masuk ke bundle, browser, localStorage, atau log. Vite meneruskan permintaan `/api` ke backend lokal pada port 3001. Soal yang dikenali parser lokal dihitung tanpa API; soal lain dikirim ke Gemini untuk ekstraksi semantik terstruktur. Interpretasi divalidasi sebelum dihitung mesin lokal. Jika maksudnya ambigu, pengguna dapat mengonfirmasi atau mengoreksi; informasi penting yang hilang akan diminta sebelum perhitungan.
 
-## 3. Perintah yang tersedia
+## 3. Deploy ke Vercel
+
+Proyek ini menggunakan Vercel Functions untuk menyediakan `/api/interpret` dan `/api/health`. API key Gemini harus disimpan sebagai environment variable server-side di Vercel, bukan sebagai `VITE_*` dan bukan di source code.
+
+1. Push repository ke GitHub, lalu di Vercel pilih **Add New → Project** dan impor repository ini. Vercel akan memakai `vercel.json` untuk menjalankan build Vite dan menyajikan folder `dist`.
+2. Pada **Project Settings → Environment Variables**, tambahkan:
+   - `GEMINI_API_KEY`: API key Gemini milik Anda.
+   - `GEMINI_MODEL`: ID model Gemini yang tersedia untuk API key Anda.
+   Pilih environment **Production** (dan **Preview** jika ingin menguji preview deployment). Isi nilainya langsung di dashboard Vercel; jangan menaruh API key di kode, variabel `VITE_*`, atau commit `.env`.
+3. Klik **Deploy** atau jalankan ulang deployment setelah menambahkan/mengubah environment variable.
+4. Setelah deploy selesai, buka `https://<domain-anda>/api/health`. Nilai `configured` harus `true`. Lalu uji Solver pada website.
+
+Alternatif melalui Vercel CLI dari root proyek:
+
+```bash
+npx vercel
+npx vercel env add GEMINI_API_KEY production
+npx vercel env add GEMINI_MODEL production
+npx vercel --prod
+```
+
+CLI akan meminta nilai environment variable secara interaktif. Jangan menambahkan key sebagai argumen perintah atau mengirimkannya ke Git. Endpoint mengembalikan error konfigurasi jika variabel belum tersedia. Solver tetap menghitung soal yang didukung oleh mesin lokal tanpa memanggil Gemini; soal yang perlu interpretasi AI memakai API key server-side Anda. Penggunaan Gemini tetap mengikuti kuota dan billing akun Anda.
+
+## 4. Perintah yang tersedia
 
 ```bash
 npm run dev      # menjalankan website untuk development
@@ -60,7 +83,7 @@ npm run preview  # melihat hasil build secara lokal
 npm test         # menjalankan tes perhitungan peluang
 ```
 
-## 4. Struktur folder
+## 5. Struktur folder
 
 ```text
 probability-3d/
@@ -95,7 +118,7 @@ probability-3d/
     └── utils/                     # helper umum
 ```
 
-## 5. Cara kerja kode
+## 6. Cara kerja kode
 
 - `features/probability/dice-probability.js` menghitung seluruh pasangan dadu dan peluang. File ini tidak bergantung pada Three.js.
 - `visualization/three/create-die.js` membuat bentuk kubus membulat dan titik-titik pada enam sisinya.
@@ -104,7 +127,7 @@ probability-3d/
 - `app/app.js` menginisialisasi semuanya.
 - `app/navigation.js` mengelompokkan konten menjadi halaman Beranda, Dadu & Simulasi, Koin, Kartu, Bola, Solver, Distribusi Diskrit, dan Materi & Panduan. Navbar, tombol internal, serta tombol kembali/maju browser berpindah halaman tanpa memuat ulang aplikasi.
 
-## 6. Fitur Distribusi Diskrit
+## 7. Fitur Distribusi Diskrit
 
 Bagian **Distribusi Diskrit** berisi kalkulator untuk:
 
@@ -117,7 +140,7 @@ Bagian **Distribusi Diskrit** berisi kalkulator untuk:
 
 Setiap materi menyajikan pengertian, kondisi penggunaan, contoh, rumus dan arti simbol, input yang dapat diubah, validasi, hasil desimal dan persentase, pembahasan bertahap, serta grafik peluang. Logika matematika murni dipisahkan dari manipulasi UI pada `src/features/distributions/distribution-math.js`. Uji perhitungan tersedia melalui `npm test`.
 
-## 7. Catatan pengembangan
+## 8. Catatan pengembangan
 
 Probability 3D tetap merupakan prototipe pembelajaran. AI hanya menginterpretasikan bahasa dan tidak menghitung jawaban. Mesin lokal saat ini mendukung sebagian soal dadu standar (termasuk jumlah, hasil kali, kesamaan muka, dan batas jumlah muka target), koin tunggal, kartu remi standar, bola merah/biru/kuning/putih dengan satu atau dua pengambilan, permutasi/kombinasi, serta peluang bersyarat berbasis data siswa matematika/fisika. Hasil dadu dapat diperagakan dengan animasi lemparan yang berhenti pada sampel sesuai kejadian; visualisasi koin, kartu, dan pengambilan bola juga dapat diulang. Interpretasi ambigu meminta konfirmasi; informasi yang kurang meminta klarifikasi; eksperimen atau karakteristik yang belum didukung ditandai secara eksplisit.
 

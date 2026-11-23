@@ -23,6 +23,27 @@ function sendJson(response, statusCode, data) {
 }
 
 async function readJsonBody(request) {
+  if (request.body !== undefined) {
+    const body = request.body;
+    const bodySize = Buffer.byteLength(
+      typeof body === 'string' ? body : JSON.stringify(body),
+    );
+    if (bodySize > MAX_BODY_BYTES) {
+      const error = new Error('Ukuran permintaan terlalu besar.');
+      error.statusCode = 413;
+      throw error;
+    }
+
+    if (typeof body !== 'string') return body;
+    try {
+      return JSON.parse(body);
+    } catch {
+      const error = new Error('Format permintaan tidak valid.');
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
   const chunks = [];
   let bytes = 0;
 
@@ -86,6 +107,18 @@ export function createApiServer({
   port = PORT,
   rateLimit = RATE_LIMIT
 } = {}) {
+  const handler = createApiHandler({ interpret, rateLimit });
+  const server = createServer(handler);
+  server.listen(port, host);
+  server.on('close', handler.dispose);
+
+  return server;
+}
+
+export function createApiHandler({
+  interpret,
+  rateLimit = RATE_LIMIT
+} = {}) {
   const rateLimits = new Map();
   const cache = new Map();
 
@@ -94,7 +127,7 @@ export function createApiServer({
     return interpretProbabilityQuestion(question, context);
   });
 
-  const server = createServer(async (request, response) => {
+  const handleRequest = async (request, response) => {
     const url = new URL(request.url, `http://${request.headers.host || HOST}`);
 
     if (request.method === 'GET' && url.pathname === '/api/health') {
@@ -109,7 +142,7 @@ export function createApiServer({
       return;
     }
 
-    const address = request.socket.remoteAddress || 'unknown';
+    const address = request.socket?.remoteAddress || 'unknown';
     const recent = (rateLimits.get(address) || []).filter(
       (timestamp) => Date.now() - timestamp < RATE_WINDOW_MS
     );
@@ -224,9 +257,7 @@ export function createApiServer({
         interpretationStatus: null
       });
     }
-  });
-
-  server.listen(port, host);
+  };
 
   const cleanup = setInterval(() => {
     const now = Date.now();
@@ -240,9 +271,9 @@ export function createApiServer({
     }
   }, RATE_WINDOW_MS);
   cleanup.unref();
-  server.on('close', () => clearInterval(cleanup));
+  handleRequest.dispose = () => clearInterval(cleanup);
 
-  return server;
+  return handleRequest;
 }
 
 function getCached(cache, question, now = Date.now()) {

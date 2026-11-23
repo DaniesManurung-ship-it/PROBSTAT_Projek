@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createApiServer } from '../server/index.js';
+import { createApiHandler, createApiServer } from '../server/index.js';
 
 function successfulInterpretation() {
   return {
@@ -107,6 +107,33 @@ test('health endpoint does not expose configuration values', async (t) => {
 
   assert.equal(response.status, 200);
   assert.deepEqual(Object.keys(body), ['configured']);
+});
+
+test('accepts a platform-parsed JSON body from a serverless function request', async () => {
+  const handleRequest = createApiHandler({
+    interpret: async () => successfulInterpretation()
+  });
+  const response = {
+    headers: {},
+    writeHead(statusCode, headers) {
+      this.statusCode = statusCode;
+      this.headers = headers;
+    },
+    end(body) {
+      this.body = JSON.parse(body);
+    }
+  };
+
+  await handleRequest({
+    method: 'POST',
+    url: '/api/interpret',
+    headers: { 'content-type': 'application/json' },
+    body: { question: 'Peluang dadu genap?' }
+  }, response);
+  handleRequest.dispose();
+
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.interpretation.category, 'dice');
 });
 
 test('returns diagnostic status and forwards correction context to the interpreter', async (t) => {
