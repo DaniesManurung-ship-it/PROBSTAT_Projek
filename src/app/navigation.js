@@ -234,9 +234,12 @@ function createRouteHero(route) {
 const routeByTarget = new Map();
 const pages = new Map();
 const main = document.querySelector('.page-shell');
-const navLinks = [...document.querySelectorAll('.top-nav [data-page-link]')];
+const navLinks = [...document.querySelectorAll(
+  '.top-nav [data-page-link], .mobile-bottom-nav [data-page-link], .mobile-nav-more-menu [data-page-link]',
+)];
 const navMenuToggle = document.querySelector('#nav-menu-toggle');
 const topbar = document.querySelector('.topbar');
+const primaryMobileRoutes = new Set(['home', 'dice', 'solver', 'quiz', 'learning']);
 
 if (main && navLinks.length) {
   function setNavMenuOpen(isOpen) {
@@ -245,7 +248,7 @@ if (main && navLinks.length) {
     navMenuToggle.setAttribute('aria-expanded', String(isOpen));
     navMenuToggle.setAttribute(
       'aria-label',
-      isOpen ? 'Tutup navigasi utama' : 'Buka navigasi utama',
+      isOpen ? 'Tutup menu halaman lainnya' : 'Buka menu halaman lainnya',
     );
   }
 
@@ -254,12 +257,17 @@ if (main && navLinks.length) {
   });
   navLinks.forEach((link) => link.addEventListener('click', () => setNavMenuOpen(false)));
 
+  window.matchMedia('(min-width: 1025px)').addEventListener('change', (event) => {
+    if (event.matches) setNavMenuOpen(false);
+  });
+
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && navMenuToggle?.getAttribute('aria-expanded') === 'true') {
       setNavMenuOpen(false);
       navMenuToggle.focus();
     }
   });
+
   document.addEventListener('click', (event) => {
     if (
       event.target instanceof Node
@@ -321,6 +329,7 @@ if (main && navLinks.length) {
       if (isActive) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    navMenuToggle?.classList.toggle('active', !primaryMobileRoutes.has(activeRoute));
 
     if (scrollTarget) {
       requestAnimationFrame(() => {

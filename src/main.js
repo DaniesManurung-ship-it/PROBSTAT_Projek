@@ -6,7 +6,6 @@ renderPages();
 // Load the remaining styles after page styles to preserve their cascade order.
 await import('./styles/main.css');
 await import('./styles/stitch-theme.css');
-await import('./features/opening/opening.css');
 await import('./pages/home.js');
 await import('./features/opening/opening.js');
 

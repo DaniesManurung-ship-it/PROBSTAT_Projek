@@ -6,11 +6,10 @@
     <meta name="theme-color" content="#f3fbf5" />
     <meta name="description" content="Belajar probabilitas melalui eksperimen dan visualisasi 3D interaktif." />
     <title>Probability 3D — Belajar Peluang Secara Visual</title>
+    <link rel="stylesheet" href="/src/features/opening/opening.css" />
   </head>
   <body>
     <div id="app">
-      <div id="opening-page"></div>
-
       <header class="topbar">
         <div class="topbar-content" id="topbar-content">
           <a class="brand" href="#page-home" aria-label="Probabilitas dan Statistika — Beranda">
@@ -47,38 +46,51 @@
             </svg>
             <span class="theme-toggle-thumb" aria-hidden="true"></span>
           </button>
+        </div>
+        <nav class="mobile-bottom-nav" aria-label="Navigasi utama seluler">
+          <a href="#page-home" data-page-link="home" aria-label="Beranda">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" /></svg>
+            <span>Beranda</span>
+          </a>
+          <a href="#page-dice" data-page-link="dice" aria-label="Simulasi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z" /><path d="M12 12 3 7m9 5 9-5m-9 5v10" /><circle cx="8" cy="8" r=".8" /><circle cx="16" cy="16" r=".8" /></svg>
+            <span>Simulasi</span>
+          </a>
+          <a href="#page-solver" data-page-link="solver" aria-label="Solver">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" /></svg>
+            <span>Solver</span>
+          </a>
+          <a href="#page-quiz" data-page-link="quiz" aria-label="Quiz">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11 11 13 15 9" /><circle cx="12" cy="12" r="9" /></svg>
+            <span>Quiz</span>
+          </a>
+          <a href="#page-learning" data-page-link="learning" aria-label="Materi">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z" /><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8m-8 3h8" /></svg>
+            <span>Materi</span>
+          </a>
           <button
-            class="nav-menu-toggle"
+            class="mobile-nav-more"
             id="nav-menu-toggle"
             type="button"
-            aria-label="Buka navigasi utama"
+            aria-label="Lainnya"
             aria-expanded="false"
-            aria-controls="primary-navigation"
+            aria-controls="mobile-nav-more-menu"
           >
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg>
+            <span>Lainnya</span>
           </button>
-        </div>
-        <button
-          class="topbar-card-toggle"
-          type="button"
-          aria-label="Kembali ke navbar"
-          aria-controls="topbar-content"
-          title="Kembali ke navbar"
-          inert
-        >
-          <span class="topbar-card-scene" aria-hidden="true">
-            <span class="topbar-playing-card">
-              <span class="topbar-card-face topbar-card-face--front">
-                <span class="topbar-card-corner topbar-card-corner--top"><b>A</b><i>♠</i></span>
-                <span class="topbar-card-suit">♠</span>
-                <span class="topbar-card-corner topbar-card-corner--bottom"><b>A</b><i>♠</i></span>
-              </span>
-            </span>
-          </span>
-        </button>
+        </nav>
+        <nav class="mobile-nav-more-menu" id="mobile-nav-more-menu" aria-label="Halaman lainnya">
+          <a href="#page-coin" data-page-link="coin">Koin</a>
+          <a href="#page-cards" data-page-link="cards">Kartu</a>
+          <a href="#page-balls" data-page-link="balls">Bola</a>
+          <a href="#page-distributions" data-page-link="distributions">Distribusi Diskrit</a>
+          <a href="#page-continuous" data-page-link="continuous">Distribusi Kontinu</a>
+          <a href="#page-guide" data-page-link="guide">Panduan</a>
+        </nav>
       </header>
+
+      <div id="opening-page"></div>
 
       <main class="page-shell">
         <div id="page-content"></div>

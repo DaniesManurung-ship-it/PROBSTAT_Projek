@@ -122,8 +122,20 @@ if (stage) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
+  function handleNavigationClick(event) {
+    if (
+      event.target instanceof Element
+      && event.target.closest(
+        '.top-nav [data-page-link], .mobile-bottom-nav [data-page-link], .mobile-nav-more-menu [data-page-link]',
+      )
+    ) {
+      finishOpening();
+    }
+  }
+
   window.addEventListener('scroll', updateProgress, { passive: true });
   window.addEventListener('resize', updateProgress, { passive: true });
+  document.addEventListener('click', handleNavigationClick);
   screen.addEventListener('pointermove', handlePointerMove, { passive: true });
   screen.addEventListener('pointerleave', resetPointer);
   scrollButton.addEventListener('click', scrollToHome);
@@ -131,6 +143,7 @@ if (stage) {
   window.addEventListener('pagehide', () => {
     window.removeEventListener('scroll', updateProgress);
     window.removeEventListener('resize', updateProgress);
+    document.removeEventListener('click', handleNavigationClick);
     screen.removeEventListener('pointermove', handlePointerMove);
     screen.removeEventListener('pointerleave', resetPointer);
     scrollButton.removeEventListener('click', scrollToHome);

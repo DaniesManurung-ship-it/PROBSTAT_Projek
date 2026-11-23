@@ -89,7 +89,7 @@ html[data-active-page] #app > .topbar .top-nav a {
   white-space: nowrap;
 }
 
-html[data-active-page] #app > .topbar .nav-menu-toggle {
+.topbar .nav-menu-toggle {
   display: none;
   width: 42px;
   height: 42px;
@@ -104,7 +104,7 @@ html[data-active-page] #app > .topbar .nav-menu-toggle {
   cursor: pointer;
 }
 
-html[data-active-page] #app > .topbar .nav-menu-toggle span {
+.topbar .nav-menu-toggle span {
   display: block;
   width: 17px;
   height: 2px;
@@ -113,7 +113,7 @@ html[data-active-page] #app > .topbar .nav-menu-toggle span {
   transition: transform .2s ease, opacity .2s ease;
 }
 
-html[data-active-page] #app > .topbar .nav-menu-toggle:focus-visible {
+.topbar .nav-menu-toggle:focus-visible {
   outline: 3px solid var(--stitch-blue);
   outline-offset: 2px;
 }
@@ -575,17 +575,43 @@ html[data-theme="dark"][data-active-page] #app > .topbar .theme-toggle {
 }
 
 @media (max-width: 780px) {
+  .topbar,
+  html[data-active-page] #app > .topbar:not(.is-collapsed),
+  html[data-active-page] #app > .topbar.is-collapsed {
+    position: fixed;
+    top: auto;
+    right: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    width: min(calc(100% - 20px), 540px);
+    height: auto;
+    min-height: 58px;
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 18px;
+    transform: translateX(-50%);
+    animation: none;
+  }
+
   html[data-active-page] #app > .topbar:not(.is-collapsed) {
-    min-height: 72px;
-    padding: 7px 10px 0;
-    border-radius: 20px;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, .16);
+  }
+
+  html[data-theme="dark"][data-active-page] #app > .topbar:not(.is-collapsed) {
+    border-color: rgba(71, 85, 105, .75);
+    background: rgba(15, 23, 42, .94);
+    box-shadow: 0 8px 26px rgba(2, 6, 23, .5);
   }
 
   html[data-active-page] #app > .topbar .topbar-content {
-    flex-wrap: wrap;
-    gap: 3px 8px;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
   }
 
+  .topbar .topbar-content { flex-wrap: nowrap; gap: 8px; }
+  .topbar .nav-menu-toggle { display: grid; }
+  .topbar .top-nav { display: none; }
   html[data-active-page] #app > .topbar .brand { order: 1; }
   html[data-active-page] #app > .topbar .theme-toggle {
     order: 2;
@@ -595,25 +621,35 @@ html[data-theme="dark"][data-active-page] #app > .topbar .theme-toggle {
     display: grid;
     order: 3;
   }
+  html[data-active-page] #app > .topbar .topbar-card-toggle { display: none; }
+
   html[data-active-page] #app > .topbar .top-nav {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: calc(100% + 10px);
+    left: 0;
     display: none;
-    order: 4;
-    flex: 1 0 100%;
+    width: 100%;
+    min-width: 0;
+    max-height: min(65vh, 420px);
+    flex: none;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    width: 100%;
-    height: auto;
-    max-height: 60vh;
-    max-height: min(60dvh, 360px);
     gap: 4px;
-    margin: 4px 0 0;
-    padding: 8px 0 4px;
+    margin: 0;
+    padding: 8px;
     overflow-x: hidden;
     overflow-y: auto;
-    border-top: 1px solid var(--stitch-line);
+    border: 1px solid var(--stitch-line);
+    border-radius: 16px;
+    background: var(--stitch-surface);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, .16);
+    backdrop-filter: blur(18px);
     scrollbar-width: thin;
   }
+
   html[data-active-page] #app > .topbar.is-menu-open .top-nav {
     display: flex;
   }
@@ -628,6 +664,7 @@ html[data-theme="dark"][data-active-page] #app > .topbar .theme-toggle {
     font-size: 12px;
     white-space: normal;
   }
+
   html[data-active-page] #app > .topbar.is-menu-open .nav-menu-toggle span:first-child {
     transform: translateY(7px) rotate(45deg);
   }
@@ -636,6 +673,14 @@ html[data-theme="dark"][data-active-page] #app > .topbar .theme-toggle {
   }
   html[data-active-page] #app > .topbar.is-menu-open .nav-menu-toggle span:last-child {
     transform: translateY(-7px) rotate(-45deg);
+  }
+
+  html[data-active-page] #app > .page-shell {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-active-page] .opening-scroll {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
 
   #page-distributions .distribution-overview-row { grid-template-columns: minmax(100px, .75fr) minmax(180px, 2fr); }
@@ -2093,4 +2138,167 @@ html[data-theme="dark"] #page-distributions .distribution-result-metric small { 
   #page-distributions .distribution-overview-row { grid-template-columns: minmax(100px, .8fr) minmax(0, 2fr); }
   #page-distributions .distribution-input-grid { grid-template-columns: 1fr; }
   #page-distributions .distribution-range-fields:not([hidden]) { display: flex; }
+}
+
+.mobile-bottom-nav,
+.mobile-nav-more-menu { display: none; }
+
+@media (max-width: 1024px) {
+  html[data-active-page] #app > .topbar,
+  html[data-active-page] #app > .topbar:not(.is-collapsed),
+  html[data-active-page] #app > .topbar.is-collapsed {
+    position: fixed;
+    top: auto;
+    right: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    width: min(calc(100% - 20px), 540px);
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    transform: translateX(-50%);
+    animation: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  html[data-active-page] #app > .topbar .topbar-content { display: none; }
+  html[data-active-page] #app > .topbar .top-nav { display: none; }
+  html[data-active-page] #app > .topbar .mobile-bottom-nav {
+    display: flex;
+    width: 100%;
+    max-width: min(100%, 540px);
+    min-width: 0;
+    flex: 1 1 100%;
+    box-sizing: border-box;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 1px;
+    min-height: 64px;
+    padding: 5px 7px;
+    border: 1px solid rgba(255, 255, 255, .9);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, .16), 0 2px 6px rgba(15, 23, 42, .05);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  html[data-active-page] #app > .topbar .mobile-bottom-nav a,
+  html[data-active-page] #app > .topbar .mobile-nav-more {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 50px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 3px 1px;
+    border: 0;
+    border-radius: 999px;
+    color: #64748b;
+    background: transparent;
+    font: 600 clamp(7px, 2.4vw, 10px)/1.1 'Plus Jakarta Sans', sans-serif;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  html[data-active-page] #app > .topbar .mobile-bottom-nav svg {
+    width: clamp(17px, 5.2vw, 22px);
+    height: clamp(17px, 5.2vw, 22px);
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+  }
+
+  html[data-active-page] #app > .topbar .mobile-bottom-nav svg circle { fill: none; }
+  html[data-active-page] #app > .topbar .mobile-bottom-nav a.active,
+  html[data-active-page] #app > .topbar .mobile-nav-more.active {
+    color: #07875b;
+  }
+
+  html[data-active-page] #app > .topbar .mobile-bottom-nav a.active svg,
+  html[data-active-page] #app > .topbar .mobile-nav-more.active svg { stroke-width: 2.2; }
+
+  html[data-active-page] #app > .topbar .mobile-bottom-nav :is(a, button):focus-visible {
+    outline: 2px solid var(--stitch-blue);
+    outline-offset: -2px;
+  }
+
+  html[data-active-page] #app > .topbar .mobile-nav-more-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    left: 0;
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    max-height: min(60vh, 360px);
+    padding: 9px;
+    overflow-y: auto;
+    border: 1px solid var(--stitch-line);
+    border-radius: 18px;
+    background: var(--stitch-surface);
+    box-shadow: 0 8px 28px rgba(15, 23, 42, .16);
+    backdrop-filter: blur(18px);
+  }
+
+  html[data-active-page] #app > .topbar.is-menu-open .mobile-nav-more-menu { display: grid; }
+
+  html[data-active-page] #app > .topbar .mobile-nav-more-menu a {
+    display: flex;
+    min-height: 42px;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 11px;
+    color: var(--stitch-text);
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  html[data-active-page] #app > .topbar .mobile-nav-more-menu a.active {
+    color: #047857;
+    background: #dff7e9;
+  }
+
+  html[data-theme="dark"][data-active-page] #app > .topbar .mobile-bottom-nav {
+    border-color: rgba(71, 85, 105, .75);
+    background: rgba(15, 23, 42, .94);
+    box-shadow: 0 8px 26px rgba(2, 6, 23, .5);
+  }
+
+  html[data-theme="dark"][data-active-page] #app > .topbar .mobile-bottom-nav a,
+  html[data-theme="dark"][data-active-page] #app > .topbar .mobile-nav-more {
+    color: #94a3b8;
+  }
+
+  html[data-theme="dark"][data-active-page] #app > .topbar .mobile-bottom-nav a.active,
+  html[data-theme="dark"][data-active-page] #app > .topbar .mobile-nav-more.active {
+    color: #6ee7b7;
+  }
+
+  html[data-theme="dark"][data-active-page] #app > .topbar .mobile-nav-more-menu a.active {
+    color: #a7f3d0;
+    background: rgba(6, 95, 70, .5);
+  }
+
+  html[data-active-page] #app > .page-shell {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-active-page] .opening-scroll {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
 }
