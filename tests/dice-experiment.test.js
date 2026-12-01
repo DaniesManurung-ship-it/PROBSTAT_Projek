@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runDiceExperiment } from '../src/features/experiment/dice-experiment.js';
+import { parseDiceEvent } from '../src/features/dice/dice-events.js';
 
 test('simulasi mencatat jumlah percobaan dan distribusi 2 sampai 12', () => {
   const result = runDiceExperiment(10, () => 0);
@@ -41,6 +42,19 @@ test('simulasi mengikuti satu dadu dan target batas', () => {
   assert.equal(result.distribution.length, 6);
   assert.equal(result.favorableCount, 2);
   assert.ok(Math.abs(result.theoreticalPercentage - (100 / 6)) < 1e-10);
+});
+
+test('simulasi menghitung kejadian teks ganjil dan peluang teoritisnya', () => {
+  const values = [0, 0.2];
+  let index = 0;
+  const result = runDiceExperiment(3, () => values[index++ % values.length], {
+    diceCount: 2,
+    event: parseDiceEvent('ganjil'),
+  });
+
+  assert.equal(result.favorableCount, 3);
+  assert.equal(result.eventLabel, 'jumlah ganjil');
+  assert.equal(result.theoreticalPercentage, 50);
 });
 
 test('simulasi menerima target di luar jangkauan dengan peluang teoritis nol', () => {

@@ -14,11 +14,55 @@
                     <option value="3">3 dadu</option>
                   </select>
                 </label>
-                <label for="target-sum">Target jumlah
-                  <input id="target-sum" class="trial-select" type="number" step="1" value="7" inputmode="numeric" required>
-                </label>
+                <div class="dice-event-controls">
+                  <label for="dice-event-preset">Pilih kejadian dari daftar
+                    <select id="dice-event-preset" class="trial-select">
+                      <option value="">Pilih kejadian...</option>
+                      <optgroup label="Jenis kejadian">
+                        <option value="ganjil">Jumlah ganjil</option>
+                        <option value="genap">Jumlah genap</option>
+                        <option value="prima">Jumlah prima</option>
+                        <option value="bukan prima">Bukan bilangan prima</option>
+                        <option value="komposit">Jumlah komposit</option>
+                      </optgroup>
+                      <optgroup label="Perbandingan">
+                        <option value="lebih dari 7">Lebih dari 7</option>
+                        <option value="minimal 10">Minimal 10</option>
+                        <option value="kurang dari 7">Kurang dari 7</option>
+                        <option value="paling banyak 5">Paling banyak 5</option>
+                      </optgroup>
+                      <optgroup label="Rentang jumlah">
+                        <option value="antara 2 dan 6">Antara 2 dan 6</option>
+                        <option value="antara 5 dan 9">Antara 5 dan 9</option>
+                        <option value="antara 10 dan 15">Antara 10 dan 15</option>
+                      </optgroup>
+                      <optgroup label="Jumlah tepat">
+                        <option value="2">Tepat 2</option>
+                        <option value="3">Tepat 3</option>
+                        <option value="4">Tepat 4</option>
+                        <option value="5">Tepat 5</option>
+                        <option value="6">Tepat 6</option>
+                        <option value="7">Tepat 7</option>
+                        <option value="8">Tepat 8</option>
+                        <option value="9">Tepat 9</option>
+                        <option value="10">Tepat 10</option>
+                        <option value="11">Tepat 11</option>
+                        <option value="12">Tepat 12</option>
+                        <option value="13">Tepat 13</option>
+                        <option value="14">Tepat 14</option>
+                        <option value="15">Tepat 15</option>
+                        <option value="16">Tepat 16</option>
+                        <option value="17">Tepat 17</option>
+                        <option value="18">Tepat 18</option>
+                      </optgroup>
+                    </select>
+                  </label>
+                  <label for="dice-event">Atau tulis kejadian sendiri
+                    <input id="dice-event" class="trial-select" type="text" value="7" autocomplete="off" required>
+                  </label>
+                </div>
                 <button class="btn btn-primary dice-apply-button" id="apply-dice-config" type="button" disabled>Terapkan</button>
-                <p id="dice-config-status" aria-live="polite">Atur dadu dan target jumlah, lalu tekan Terapkan. Target di luar jangkauan tetap bisa diterapkan.</p>
+                <p id="dice-config-status" aria-live="polite">Pilih kejadian dari daftar atau tulis sendiri (angka, ganjil/genap, prima, perbandingan, atau rentang), lalu tekan Terapkan.</p>
               </div>
               <div id="dice-scene" class="three-canvas" aria-label="Area visualisasi dadu tiga dimensi"></div>
               <div class="dice-readout">
@@ -43,11 +87,11 @@
               <p class="scene-footnote"><span>✦</span> Pilih kotak ungu untuk melihat susunan tertentu di dadu 3D. Gunakan mouse untuk memutar kamera.</p>
             </div>
             <div class="sample-panel">
-              <div class="sample-heading"><div><span class="section-kicker">02 / RUANG SAMPEL</span><h3 id="sample-heading">6 dari 36 kemungkinan</h3></div><span class="sample-count" id="sample-count">target jumlah 7</span></div>
+              <div class="sample-heading"><div><span class="section-kicker">02 / RUANG SAMPEL</span><h3 id="sample-heading">6 dari 36 kemungkinan</h3></div><span class="sample-count" id="sample-count">Kejadian jumlah tepat 7</span></div>
               <p class="muted small-copy">Setiap kotak adalah satu susunan hasil. Pilih kotak untuk melihat nilai dadu tersebut dalam visualisasi 3D.</p>
               <div class="sample-grid" id="sample-grid" aria-label="36 kemungkinan hasil dua dadu"></div>
               <p class="sample-explanation" id="sample-explanation" aria-live="polite"></p>
-              <div class="legend"><span><i class="legend-dot favorable"></i> <span id="favorable-legend">Jumlah = 7</span></span><span><i class="legend-dot regular"></i> Kemungkinan lainnya</span><span><i class="legend-dot selected"></i> Pilihanmu</span></div>
+              <div class="legend"><span><i class="legend-dot favorable"></i> <span id="favorable-legend">Sesuai kejadian</span></span><span><i class="legend-dot regular"></i> Tidak sesuai</span><span><i class="legend-dot selected"></i> Pilihanmu</span></div>
             </div>
           </div>
 
@@ -100,7 +144,7 @@
                 </div>
               </div>
               <div class="frequency-chart" id="frequency-chart" role="img" aria-label="Grafik frekuensi jumlah mata dadu"></div>
-              <div class="frequency-legend"><span><i class="legend-dot regular"></i> Jumlah lainnya</span><span><i class="legend-dot favorable"></i> Jumlah target</span></div>
+              <div class="frequency-legend"><span><i class="legend-dot regular"></i> Tidak sesuai kejadian</span><span><i class="legend-dot favorable"></i> Sesuai kejadian</span></div>
               <p class="experiment-preview-note">Grafik dan ringkasan diperbarui setiap kali simulasi dijalankan. Animasi 3D menampilkan maksimal 8 hasil contoh.</p>
             </article>
 

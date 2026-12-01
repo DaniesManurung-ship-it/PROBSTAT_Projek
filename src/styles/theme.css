@@ -995,7 +995,7 @@ html[data-theme="dark"] .route-page .distribution-chart-column.is-highlighted .d
 
 .dice-config {
   display: grid;
-  grid-template-columns: minmax(110px, .7fr) minmax(110px, .7fr) auto minmax(180px, 1.6fr);
+  grid-template-columns: minmax(110px, .55fr) minmax(210px, 1fr) auto;
   align-items: end;
   gap: 10px;
   margin: 14px 0 8px;
@@ -1007,9 +1007,14 @@ html[data-theme="dark"] .route-page .distribution-chart-column.is-highlighted .d
   font-size: 10px;
   font-weight: 700;
 }
+.dice-event-controls {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: 8px;
+}
 .dice-config .trial-select { min-width: 0; min-height: 38px; }
 .dice-apply-button { min-height: 38px; padding-inline: 16px; }
-.dice-config p { margin: 0 0 3px; color: #718078; font-size: 10px; line-height: 1.5; }
+.dice-config p { grid-column: 1 / -1; margin: 0 0 3px; color: #718078; font-size: 10px; line-height: 1.5; }
 .sample-explanation {
   margin: 14px 0 0;
   padding: 12px 14px;
@@ -1084,13 +1089,13 @@ html[data-theme="dark"] .outcome-plus { color: #9aacc0; }
 html[data-theme="dark"] .outcome.favorable .mini-die-face { border-color: #56d6a0; }
 
 @media (max-width: 780px) {
-  .dice-config { grid-template-columns: 1fr 1fr auto; }
-  .dice-config p { grid-column: 1 / -1; }
+  .dice-config { grid-template-columns: minmax(100px, .7fr) minmax(0, 1.3fr); }
   .dice-apply-button { grid-column: 1 / -1; }
   .sample-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
   .dice-config { gap: 8px; }
+  .dice-event-controls { grid-template-columns: 1fr; }
   .dice-config p { font-size: 9px; }
   .sample-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .outcome { min-height: 54px; }

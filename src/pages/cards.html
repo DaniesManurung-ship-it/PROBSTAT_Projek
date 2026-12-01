@@ -15,9 +15,7 @@
 
     <article class="cards-scene-card">
 
-      <span class="section-kicker">
-        DECK OF 52 CARDS
-      </span>
+      <span class="section-kicker" id="cards-deck-label">DECK OF 52 CARDS</span>
 
       <div id="cards-scene" class="cards-scene"></div>
 
@@ -54,17 +52,74 @@
         ANALISIS PELUANG KARTU
       </span>
 
-      <label for="card-event">
-        Kejadian yang ingin dicari
-      </label>
-
-      <select id="card-event" class="cards-select">
-            <option value="red">Kartu merah (Hati &amp; Wajik) - 26 kartu</option>
-        <option value="black">Kartu hitam</option>
-        <option value="ace">Kartu As</option>
-        <option value="face">Kartu bergambar (J, Q, K)</option>
-        <option value="spade">Kartu sekop</option>
+      <label for="card-event-preset">Pilih kejadian dari daftar</label>
+      <select id="card-event-preset" class="cards-select">
+        <option value="">Pilih kejadian kartu...</option>
+        <optgroup label="Warna">
+          <option value="merah">Semua kartu merah</option>
+          <option value="hitam">Semua kartu hitam</option>
+          <option value="kartu bergambar">Semua kartu bergambar</option>
+          <option value="kartu bergambar merah">Kartu bergambar merah</option>
+          <option value="kartu bergambar hitam">Kartu bergambar hitam</option>
+        </optgroup>
+        <optgroup id="card-event-rank-options" label="Nilai kartu"></optgroup>
+        <optgroup id="card-event-suit-options" label="Jenis kartu"></optgroup>
+        <optgroup id="card-event-combination-options" label="Gabungan nilai dan jenis"></optgroup>
+        <optgroup id="card-event-color-combination-options" label="Gabungan nilai dan warna"></optgroup>
       </select>
+      <label for="card-event">Atau tulis kejadian sendiri</label>
+      <div class="cards-event-input">
+        <input id="card-event" class="cards-select" type="text" value="merah" autocomplete="off">
+        <button id="apply-card-event" class="cards-button cards-primary" type="button">Terapkan kejadian</button>
+      </div>
+      <p class="cards-help">Contoh: <strong>As merah</strong>, <strong>raja sekop</strong>, <strong>7 hati</strong>, atau <strong>kartu bergambar hitam</strong>. Syarat yang digabung berlaku bersamaan.</p>
+      <p id="cards-event-status" class="cards-control-status" aria-live="polite">Kejadian aktif: kartu merah.</p>
+
+      <details class="cards-deck-settings">
+        <summary>Atur isi dek <span id="cards-deck-size">52 kartu</span></summary>
+        <label for="cards-deck-preset">Pilih preset atau susun sendiri</label>
+        <select id="cards-deck-preset" class="cards-select">
+          <option value="standard">Dek standar · 52 kartu</option>
+          <option value="red">Kartu merah · 26 kartu</option>
+          <option value="black">Kartu hitam · 26 kartu</option>
+          <option value="hearts">Hati · 13 kartu</option>
+          <option value="diamonds">Wajik · 13 kartu</option>
+          <option value="clubs">Keriting · 13 kartu</option>
+          <option value="spades">Sekop · 13 kartu</option>
+          <option value="numbered">Angka 2–10 · 36 kartu</option>
+          <option value="custom">Pilihan sendiri</option>
+        </select>
+        <p id="cards-deck-preview" class="cards-control-status">Komposisi pilihan berisi 52 kartu.</p>
+        <fieldset class="cards-filter-group">
+          <legend>Jenis kartu</legend>
+          <div class="cards-filter-grid cards-filter-grid--suits">
+            <label><input type="checkbox" value="hearts" data-card-suit checked> ♥ Hati</label>
+            <label><input type="checkbox" value="diamonds" data-card-suit checked> ♦ Wajik</label>
+            <label><input type="checkbox" value="clubs" data-card-suit checked> ♣ Keriting</label>
+            <label><input type="checkbox" value="spades" data-card-suit checked> ♠ Sekop</label>
+          </div>
+        </fieldset>
+        <fieldset class="cards-filter-group">
+          <legend>Nilai kartu</legend>
+          <div class="cards-filter-grid cards-filter-grid--ranks">
+            <label><input type="checkbox" value="A" data-card-rank checked> As</label>
+            <label><input type="checkbox" value="2" data-card-rank checked> 2</label>
+            <label><input type="checkbox" value="3" data-card-rank checked> 3</label>
+            <label><input type="checkbox" value="4" data-card-rank checked> 4</label>
+            <label><input type="checkbox" value="5" data-card-rank checked> 5</label>
+            <label><input type="checkbox" value="6" data-card-rank checked> 6</label>
+            <label><input type="checkbox" value="7" data-card-rank checked> 7</label>
+            <label><input type="checkbox" value="8" data-card-rank checked> 8</label>
+            <label><input type="checkbox" value="9" data-card-rank checked> 9</label>
+            <label><input type="checkbox" value="10" data-card-rank checked> 10</label>
+            <label><input type="checkbox" value="J" data-card-rank checked> J</label>
+            <label><input type="checkbox" value="Q" data-card-rank checked> Q</label>
+            <label><input type="checkbox" value="K" data-card-rank checked> K</label>
+          </div>
+        </fieldset>
+        <button id="apply-card-deck" class="cards-button cards-primary" type="button">Terapkan isi dek</button>
+        <p id="cards-deck-status" class="cards-control-status" aria-live="polite">Dek standar berisi 52 kartu unik. Pilih sebagian jenis atau nilai untuk membuat dek khusus.</p>
+      </details>
 
       <div class="cards-stat-grid">
 
@@ -112,5 +167,51 @@
     </article>
 
   </div>
+
+  <section class="cards-probability-section" aria-labelledby="cards-sample-title">
+    <article class="cards-sample-panel">
+      <div class="cards-sample-heading">
+        <div>
+          <span class="section-kicker">08 / RUANG SAMPEL 2D</span>
+          <h2 id="cards-sample-title">Semua kartu yang mungkin</h2>
+        </div>
+        <span class="cards-sample-count" id="cards-sample-count">26 dari 52 kemungkinan</span>
+      </div>
+      <p class="cards-sample-description" id="cards-sample-description">
+        Setiap kartu di bawah adalah satu hasil yang mungkin. Kartu berwarna menunjukkan hasil yang memenuhi kejadian aktif.
+      </p>
+      <div class="cards-sample-grid" id="cards-sample-grid" role="list" aria-label="Ruang sampel kartu"></div>
+      <div class="cards-sample-legend">
+        <span><i class="cards-sample-dot favorable"></i> Memenuhi kejadian</span>
+        <span><i class="cards-sample-dot"></i> Tidak memenuhi</span>
+        <span id="cards-sample-event-label">Kejadian: kartu merah</span>
+      </div>
+    </article>
+
+    <div class="cards-learning-grid">
+      <article class="cards-steps-card">
+        <span class="section-kicker">09 / CARA MENGHITUNG</span>
+        <h2>Kenapa peluangnya segitu?</h2>
+        <ol class="cards-probability-steps" id="cards-probability-steps"></ol>
+      </article>
+
+      <article class="cards-answer-card">
+        <div class="cards-answer-top">
+          <span class="section-kicker">KESIMPULAN TEORITIS</span>
+          <span>PELUANG AWAL</span>
+        </div>
+        <h2 id="cards-probability-question">Berapa peluang mengambil kartu merah?</h2>
+        <div class="cards-answer-value">
+          <strong id="cards-answer-fraction">1/2</strong>
+          <span id="cards-answer-percent">= 50%</span>
+        </div>
+        <p id="cards-answer-description">26 dari 52 kartu memenuhi kejadian kartu merah.</p>
+        <div class="cards-answer-track" id="cards-answer-progress" role="progressbar" aria-label="Peluang teoritis" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <i id="cards-answer-bar"></i>
+        </div>
+        <div class="cards-answer-labels"><span>0%</span><b id="cards-answer-count">26 dari 52 kartu</b><span>100%</span></div>
+      </article>
+    </div>
+  </section>
 
 </section>

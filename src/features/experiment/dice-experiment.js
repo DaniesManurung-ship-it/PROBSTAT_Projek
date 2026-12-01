@@ -1,10 +1,14 @@
-import { getDiceSumOutcomes, getRandomDieValue } from '../probability/dice-probability.js';
+import { getDiceEventOutcomes, getRandomDieValue } from '../probability/dice-probability.js';
 
 const MIN_TRIALS = 1;
 const MAX_TRIALS = 10000;
 const ANIMATION_PREVIEW_COUNT = 8;
 
-export function runDiceExperiment(trialCount, random = Math.random, { diceCount = 2, targetSum = 7 } = {}) {
+export function runDiceExperiment(
+  trialCount,
+  random = Math.random,
+  { diceCount = 2, targetSum = 7, event = null } = {},
+) {
   if (!Number.isInteger(trialCount) || trialCount < MIN_TRIALS || trialCount > MAX_TRIALS) {
     throw new RangeError(`Jumlah percobaan harus berupa bilangan bulat ${MIN_TRIALS}-${MAX_TRIALS}.`);
   }
@@ -12,7 +16,9 @@ export function runDiceExperiment(trialCount, random = Math.random, { diceCount 
     throw new TypeError('Parameter random harus berupa fungsi.');
   }
 
-  const outcomes = getDiceSumOutcomes(targetSum, diceCount);
+  const matches = event?.matches ?? ((sum) => sum === targetSum);
+  const eventLabel = event?.label ?? `jumlah tepat ${targetSum}`;
+  const outcomes = getDiceEventOutcomes(matches, diceCount);
   const favorableOutcomes = outcomes.filter((outcome) => outcome.favorable).length;
   const minimumSum = diceCount;
   const distribution = Array.from({ length: diceCount * 5 + 1 }, (_, index) => ({
@@ -26,7 +32,7 @@ export function runDiceExperiment(trialCount, random = Math.random, { diceCount 
     const values = Array.from({ length: diceCount }, () => getRandomDieValue(random));
     const sum = values.reduce((total, value) => total + value, 0);
     distribution[sum - minimumSum].count += 1;
-    if (sum === targetSum) favorableCount += 1;
+    if (matches(sum, values)) favorableCount += 1;
     if (preview.length < ANIMATION_PREVIEW_COUNT) {
       preview.push({ values, dieA: values[0], dieB: values[1], sum });
     }
@@ -36,6 +42,8 @@ export function runDiceExperiment(trialCount, random = Math.random, { diceCount 
     trialCount,
     diceCount,
     targetSum,
+    eventLabel,
+    event,
     favorableCount,
     unfavorableCount: trialCount - favorableCount,
     experimentalPercentage: (favorableCount / trialCount) * 100,
@@ -64,14 +72,19 @@ export function createDiceExperiment({
     return getDiceConfiguration();
   }
 
-  function renderDistribution(distribution = [], targetSum = getCurrentConfig().targetSum) {
+  function renderDistribution(
+    distribution = [],
+    event = getCurrentConfig().event,
+    targetSum = getCurrentConfig().targetSum,
+  ) {
+    const matches = event?.matches ?? ((sum) => sum === targetSum);
     const maxCount = Math.max(0, ...distribution.map((item) => item.count));
     elements.frequencyChart.style.setProperty('--sum-count', String(distribution.length || 1));
     elements.frequencyChart.innerHTML = distribution.map(({ sum, count }) => {
       const height = maxCount === 0 ? 2 : Math.max(3, (count / maxCount) * 100);
-      const isTarget = sum === targetSum;
+      const isTarget = matches(sum);
       return `
-        <div class="frequency-column${isTarget ? ' target' : ''}" title="Jumlah ${sum}: ${count} kali">
+        <div class="frequency-column${isTarget ? ' target' : ''}" title="Jumlah ${sum}: ${count} kali${isTarget ? ', sesuai kejadian' : ''}">
           <span class="frequency-count">${count}</span>
           <div class="frequency-track"><i class="frequency-bar" style="height:${height}%"></i></div>
           <b>${sum}</b>
@@ -86,10 +99,10 @@ export function createDiceExperiment({
     elements.theoreticalRate.textContent = formatPercent(result.theoreticalPercentage);
     elements.experimentBar.style.width = `${result.experimentalPercentage}%`;
     elements.experimentBar.setAttribute('aria-valuenow', result.experimentalPercentage.toFixed(2));
-    renderDistribution(result.distribution, result.targetSum);
+    renderDistribution(result.distribution, result.event, result.targetSum);
     const difference = Math.abs(result.experimentalPercentage - result.theoreticalPercentage);
     elements.experimentInsight.textContent =
-      `Dari ${result.trialCount} percobaan dengan ${result.diceCount} dadu, jumlah ${result.targetSum} muncul ${result.favorableCount} kali. ` +
+      `Dari ${result.trialCount} percobaan dengan ${result.diceCount} dadu, kejadian ${result.eventLabel} muncul ${result.favorableCount} kali. ` +
       `Hasil empiris ${formatPercent(result.experimentalPercentage)}, sedangkan peluang teoritis ${formatPercent(result.theoreticalPercentage)}. ` +
       `Selisihnya ${difference.toFixed(2).replace('.', ',')} poin persentase. Semakin banyak percobaan, frekuensi relatif cenderung mendekati peluang teoritis.`;
   }
@@ -97,7 +110,7 @@ export function createDiceExperiment({
   function reset() {
     executionId += 1;
     currentResult = null;
-    const { diceCount, targetSum } = getCurrentConfig();
+    const { diceCount, targetSum = 7, event } = getCurrentConfig();
     const minimumSum = diceCount;
     const emptyDistribution = Array.from({ length: diceCount * 5 + 1 }, (_, index) => ({
       sum: minimumSum + index,
@@ -107,18 +120,21 @@ export function createDiceExperiment({
     elements.hitTotal.textContent = '—';
     elements.experimentalRate.textContent = '—';
     elements.theoreticalRate.textContent = formatPercent(
-      getDiceSumOutcomes(targetSum, diceCount).filter((outcome) => outcome.favorable).length /
-      (6 ** diceCount) * 100,
+      getDiceEventOutcomes(
+        event?.matches ?? ((sum) => sum === targetSum),
+        diceCount,
+      ).filter((outcome) => outcome.favorable).length / (6 ** diceCount) * 100,
     );
     elements.experimentBar.style.width = '0%';
     elements.experimentBar.setAttribute('aria-valuenow', '0');
-    elements.experimentTarget.textContent = `TARGET: ${targetSum}`;
-    elements.hitTotalLabel.textContent = `JUMLAH ${targetSum} MUNCUL`;
+    const eventLabel = event?.label ?? `jumlah tepat ${targetSum}`;
+    elements.experimentTarget.textContent = `KEJADIAN: ${eventLabel.toUpperCase()}`;
+    elements.hitTotalLabel.textContent = 'SESUAI KEJADIAN';
     elements.experimentInsight.textContent = 'Jalankan percobaan untuk membandingkan frekuensi simulasi dengan peluang teoritis.';
     elements.experimentStatus.textContent = 'Belum ada percobaan. Pilih jumlah percobaan, lalu mulai simulasi.';
     elements.runExperiment.disabled = false;
     elements.resetExperiment.disabled = false;
-    renderDistribution(emptyDistribution, targetSum);
+    renderDistribution(emptyDistribution, event, targetSum);
   }
 
   async function run() {

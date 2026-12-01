@@ -131,6 +131,7 @@ html[data-theme="dark"][data-active-page="home"] #app > .topbar .top-nav a.activ
   border-radius: 0 0 100px 0;
   background: var(--home-pink);
   transform: rotate(2deg);
+  translate: 0 var(--home-parallax-back-y, 0px);
 }
 
 #page-home .home-hero::after {
@@ -142,6 +143,7 @@ html[data-theme="dark"][data-active-page="home"] #app > .topbar .top-nav a.activ
   border-radius: 120px 0 0 120px;
   background: var(--home-yellow);
   transform: rotate(-3deg);
+  translate: 0 var(--home-parallax-front-y, 0px);
 }
 
 #page-home .home-doodle {
@@ -150,6 +152,7 @@ html[data-theme="dark"][data-active-page="home"] #app > .topbar .top-nav a.activ
   font-size: 24px;
   font-weight: 900;
   pointer-events: none;
+  translate: 0 var(--home-parallax-y, 0px);
 }
 
 #page-home .home-doodle--left { top: 36%; left: 10%; color: var(--home-yellow); transform: rotate(-12deg); }
@@ -255,6 +258,7 @@ html[data-theme="dark"] #page-home .home-title .home-title-pink { color: #fb4b9b
   margin-top: 28px;
   padding: 14px 16px 13px;
   text-align: left;
+  translate: 0 var(--home-parallax-y, 0px);
 }
 
 #page-home .home-window-bar,
@@ -605,6 +609,39 @@ html[data-theme="dark"] #page-home .home-sample-cell.is-favorable { border-color
   #page-home .home-sample-grid { gap: 3px; }
   #page-home .home-sample-cell { min-height: 37px; font-size: 7px; }
   #page-home .home-footer-content { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 1024px) {
+  html[data-active-page="home"] #app > .topbar,
+  html[data-active-page="home"] #app > .topbar:not(.is-collapsed),
+  html[data-active-page="home"] #app > .topbar.is-collapsed {
+    position: fixed;
+    top: auto;
+    right: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    width: min(calc(100% - 20px), 540px);
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    transform: translateX(-50%);
+    animation: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #page-home .home-hero::before,
+  #page-home .home-hero::after,
+  #page-home .home-doodle,
+  #page-home .home-quick-card { translate: none; }
 }
 </style>
 

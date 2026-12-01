@@ -362,12 +362,16 @@ html[data-theme="dark"] .route-page .continuous-visualization { border-color: rg
 .lesson-detail-section h3 { margin: 6px 0; }
 .lesson-detail-section > p { margin-bottom: 0; }
 .lesson-detail-section .lesson-formula { margin: 9px 0; }
+.lesson-components { display: grid; gap: 7px; margin: 12px 0 0; padding-left: 22px; color: inherit; font-size: 13px; line-height: 1.6; }
+.lesson-components li { padding-left: 3px; }
 .lesson-feature-links > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
 .learning-feature-link { display: inline-flex; min-height: 38px; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #cfe4d4; border-radius: 10px; color: #176b4b; background: #edf8ef; font-size: 11px; font-weight: 800; text-decoration: none; }
 .learning-feature-link:hover { border-color: #75c392; background: #e2f4e7; }
 .lesson-dialog .btn-ghost { border: 1px solid #d5e5da; color: #52665a; background: #fff; }
 .lesson-dialog .btn-ghost:hover:not(:disabled) { color: #176b4b; background: #e9f8ed; }
 .lesson-formula { margin: 12px 0; padding: 12px 15px; overflow-x: auto; border-left: 3px solid #35aa75; border-radius: 6px 10px 10px 6px; color: #315a46; background: #eff8f0; font: 600 14px/1.7 'Courier New', monospace; }
+.lesson-formula sup,
+.lesson-components sup { font-size: .72em; line-height: 0; vertical-align: super; }
 .lesson-calculator { margin: 22px 0; border: 1px solid #d9eadc; border-radius: 14px; overflow: hidden; background: #fff; }
 .calculator-toggle { display: flex; width: 100%; min-height: 64px; justify-content: space-between; align-items: center; padding: 12px 17px; border: 0; color: #24352d; text-align: left; background: #f2f8f3; cursor: pointer; }
 .calculator-toggle > span:first-child { display: grid; gap: 4px; }

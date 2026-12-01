@@ -4,32 +4,20 @@ import { OrbitControls } from
   'three/addons/controls/OrbitControls.js';
 import { observeRendererSize } from '../../utils/visualization/observe-renderer-size.js';
 import { getSceneThemeColors, subscribeToThemeChange } from '../../app/theme.js';
+import {
+  CARD_RANKS,
+  CARD_SUITS,
+  createDeck,
+  getCardEventOutcomes,
+  parseCardEvent,
+  shuffleDeck,
+} from './cards-probability.js';
 
 /* ======================================
    PLAYING CARD PROBABILITY LAB
 ====================================== */
 
 const $ = (id) => document.getElementById(id);
-
-const SUITS = [
-  { name: 'hearts',   symbol: '♥', label: 'HATI',     red: true  },
-  { name: 'diamonds', symbol: '♦', label: 'WAJIK',    red: true  },
-  { name: 'clubs',    symbol: '♣', label: 'KERITING', red: false },
-  { name: 'spades',   symbol: '♠', label: 'SEKOP',    red: false }
-];
-
-const RANKS = [
-  'A', '2', '3', '4', '5', '6', '7',
-  '8', '9', '10', 'J', 'Q', 'K'
-];
-
-const EVENTS = {
-  red:   { label: 'Kartu merah',     favorable: 26 },
-  black: { label: 'Kartu hitam',     favorable: 26 },
-  ace:   { label: 'Kartu As',        favorable: 4  },
-  face:  { label: 'Kartu bergambar', favorable: 12 },
-  spade: { label: 'Kartu sekop',     favorable: 13 }
-};
 
 /* ======================================
    MATH HELPERS
@@ -41,39 +29,6 @@ function simplifyFraction(num, den) {
   if (den === 0 || num === 0) return `${num}/${den}`;
   const g = gcd(Math.abs(num), Math.abs(den));
   return `${num / g}/${den / g}`;
-}
-
-function createDeck() {
-  const deck = [];
-  SUITS.forEach((suit) => {
-    RANKS.forEach((rank) => {
-      deck.push({
-        rank,
-        suit: suit.name,
-        symbol: suit.symbol,
-        label: suit.label,
-        red: suit.red
-      });
-    });
-  });
-
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
-
-  return deck;
-}
-
-function isFavorable(card, event) {
-  switch (event) {
-    case 'red':   return card.red;
-    case 'black': return !card.red;
-    case 'ace':   return card.rank === 'A';
-    case 'face':  return ['J', 'Q', 'K'].includes(card.rank);
-    case 'spade': return card.suit === 'spades';
-    default:      return false;
-  }
 }
 
 /* ======================================
@@ -159,6 +114,17 @@ function startCardsLab() {
     draw:      $('draw-card'),
     reset:     $('reset-cards'),
     event:     $('card-event'),
+    eventPreset: $('card-event-preset'),
+    applyEvent: $('apply-card-event'),
+    eventStatus: $('cards-event-status'),
+    deckPreset: $('cards-deck-preset'),
+    deckSuits: [...document.querySelectorAll('[data-card-suit]')],
+    deckRanks: [...document.querySelectorAll('[data-card-rank]')],
+    deckSize: $('cards-deck-size'),
+    deckLabel: $('cards-deck-label'),
+    deckPreview: $('cards-deck-preview'),
+    applyDeck: $('apply-card-deck'),
+    deckStatus: $('cards-deck-status'),
     status:    $('cards-status'),
     total:     $('cards-total'),
     remaining: $('cards-remaining'),
@@ -167,15 +133,90 @@ function startCardsLab() {
     last:      $('cards-last'),
     rate:      $('cards-hit-rate'),
     bar:       $('cards-hit-bar'),
-    insight:   $('cards-insight')
+    insight:   $('cards-insight'),
+    sampleCount: $('cards-sample-count'),
+    sampleDescription: $('cards-sample-description'),
+    sampleGrid: $('cards-sample-grid'),
+    sampleEventLabel: $('cards-sample-event-label'),
+    probabilitySteps: $('cards-probability-steps'),
+    probabilityQuestion: $('cards-probability-question'),
+    answerFraction: $('cards-answer-fraction'),
+    answerPercent: $('cards-answer-percent'),
+    answerDescription: $('cards-answer-description'),
+    answerTrack: $('cards-answer-progress'),
+    answerBar: $('cards-answer-bar'),
+    answerCount: $('cards-answer-count'),
   };
 
   if (Object.values(ui).some((element) => !element)) {
     console.warn('Cards Lab: elemen HTML belum lengkap.');
     return;
   }
+  if (!ui.deckSuits.length || !ui.deckRanks.length) {
+    console.error('Cards Lab: pilihan jenis atau nilai kartu tidak ditemukan.');
+    return;
+  }
 
-  let deck = createDeck();
+  const rankLabels = { A: 'As', J: 'Jack', Q: 'Queen', K: 'King' };
+  const suitLabels = new Map(CARD_SUITS.map(({ name, label }) => [
+    name,
+    label[0] + label.slice(1).toLowerCase(),
+  ]));
+
+  function addPresetOptions(groupId, options) {
+    const group = $(groupId);
+    options.forEach(({ value, label }) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      group.appendChild(option);
+    });
+  }
+
+  function populateEventPresets() {
+    addPresetOptions('card-event-rank-options', CARD_RANKS.map((rank) => {
+      const label = rankLabels[rank] ?? rank;
+      return { value: label, label: `Semua kartu ${label}` };
+    }));
+    addPresetOptions('card-event-suit-options', CARD_SUITS.map(({ name }) => {
+      const label = suitLabels.get(name);
+      return { value: label, label: `Semua kartu ${label}` };
+    }));
+    addPresetOptions('card-event-combination-options', CARD_RANKS.flatMap((rank) => {
+      const rankLabel = rankLabels[rank] ?? rank;
+      return CARD_SUITS.map(({ name }) => {
+        const suitLabel = suitLabels.get(name);
+        return {
+          value: `${rankLabel} ${suitLabel}`,
+          label: `${rankLabel} ${suitLabel}`,
+        };
+      });
+    }));
+    addPresetOptions('card-event-color-combination-options', CARD_RANKS.flatMap((rank) => {
+      const rankLabel = rankLabels[rank] ?? rank;
+      return ['merah', 'hitam'].map((color) => ({
+        value: `${rankLabel} ${color}`,
+        label: `${rankLabel} · ${color}`,
+      }));
+    }));
+  }
+
+  populateEventPresets();
+
+  const deckConfig = {
+    suits: CARD_SUITS.map(({ name }) => name),
+    ranks: [...CARD_RANKS],
+  };
+  let configuredDeck = createDeck(deckConfig);
+  let deck = shuffleDeck(configuredDeck);
+  let selectedEvent;
+  try {
+    selectedEvent = parseCardEvent(ui.event.value);
+  } catch (error) {
+    console.error('Kejadian kartu awal tidak valid:', error);
+    ui.eventStatus.textContent = error.message;
+    return;
+  }
   let drawnCards = [];
   let flip = null;
   let animationFrame = null;
@@ -365,20 +406,18 @@ function startCardsLab() {
   function updateLivePanel() {
     if (!liveUI) return;
 
-    const selectedEvent = ui.event.value;
-    const eventInfo = EVENTS[selectedEvent];
-
     const remainingTotal     = deck.length;
     const remainingFavorable = deck.filter(
-      (c) => isFavorable(c, selectedEvent)
+      (card) => selectedEvent.matches(card)
     ).length;
 
     const totalDrawn     = drawnCards.length;
     const favorableDrawn = drawnCards.filter(
-      (c) => isFavorable(c, selectedEvent)
+      (card) => selectedEvent.matches(card)
     ).length;
 
-    const theoreticalPct = (eventInfo.favorable / 52) * 100;
+    const theoreticalFavorable = configuredDeck.filter((card) => selectedEvent.matches(card)).length;
+    const theoreticalPct = (theoreticalFavorable / configuredDeck.length) * 100;
     const conditionalPct = remainingTotal > 0
       ? (remainingFavorable / remainingTotal) * 100 : 0;
     const empiricalPct = totalDrawn > 0
@@ -400,11 +439,12 @@ function startCardsLab() {
       `dari ${remainingTotal} kartu tersisa`;
 
     /* Formula */
-    liveUI.formulaExpr.textContent =
-      `P(${eventInfo.label}) = ${remainingFavorable} / ${remainingTotal}`;
+    liveUI.formulaExpr.textContent = remainingTotal > 0
+      ? `P(${selectedEvent.label}) = ${remainingFavorable} / ${remainingTotal}`
+      : `P(${selectedEvent.label}): tidak ada kartu tersisa`;
     liveUI.formulaResult.textContent = remainingTotal > 0
       ? `= ${simplifyFraction(remainingFavorable, remainingTotal)} ≈ ${conditionalPct.toFixed(2)}%`
-      : '= 0%';
+      : 'Tidak dapat dihitung';
 
     /* Comparison bars */
     liveUI.barTheory.style.width = `${theoreticalPct}%`;
@@ -453,43 +493,225 @@ function startCardsLab() {
   ====================================== */
 
   function updateStats() {
-    const selectedEvent = ui.event.value;
-    const eventInfo = EVENTS[selectedEvent];
     const totalDrawn = drawnCards.length;
 
     const favorable = drawnCards.filter(
-      (card) => isFavorable(card, selectedEvent)
+      (card) => selectedEvent.matches(card)
     ).length;
 
     const empiricalRate = totalDrawn
       ? (favorable / totalDrawn) * 100 : 0;
 
-    const theoreticalRate = (eventInfo.favorable / 52) * 100;
+    const theoreticalFavorable = configuredDeck.filter((card) => selectedEvent.matches(card)).length;
+    const theoreticalRate = (theoreticalFavorable / configuredDeck.length) * 100;
 
     ui.total.textContent = totalDrawn;
     ui.remaining.textContent = deck.length;
     ui.hits.textContent = favorable;
     ui.theory.textContent = `${theoreticalRate.toFixed(2)}%`;
+    ui.deckLabel.textContent = `DECK OF ${configuredDeck.length} CARDS`;
     ui.rate.textContent   = `${empiricalRate.toFixed(2)}%`;
     ui.bar.style.width    = `${empiricalRate}%`;
+    ui.deckSize.textContent = `${configuredDeck.length} kartu`;
 
     if (totalDrawn === 0) {
       ui.insight.textContent =
-        `Dalam satu dek terdapat ${eventInfo.favorable} ${eventInfo.label.toLowerCase()} dari 52 kartu. Mulai mengambil kartu untuk melihat hasil eksperimen.`;
+        `Dek ini berisi ${theoreticalFavorable} kartu yang memenuhi ${selectedEvent.label} dari ${configuredDeck.length}. Peluang teoritisnya ${theoreticalRate.toFixed(2)}%.`;
     } else {
       const diff = Math.abs(empiricalRate - theoreticalRate);
       ui.insight.textContent =
-        `Dari ${totalDrawn} kartu yang diambil, ${favorable} merupakan ${eventInfo.label.toLowerCase()}. Frekuensi percobaan ${empiricalRate.toFixed(2)}%, peluang teoritis awal ${theoreticalRate.toFixed(2)}%. Selisihnya ${diff.toFixed(2)} poin persentase.`;
+        `Dari ${totalDrawn} kartu yang diambil, ${favorable} memenuhi ${selectedEvent.label}. Frekuensi percobaan ${empiricalRate.toFixed(2)}%, peluang teoritis awal ${theoreticalRate.toFixed(2)}%. Selisihnya ${diff.toFixed(2)} poin persentase.`;
     }
 
-    deckGroup.scale.z = Math.max(0.15, deck.length / 52);
+    deckGroup.scale.z = Math.max(0.15, deck.length / configuredDeck.length);
     ui.draw.disabled  = deck.length === 0 || Boolean(flip);
     ui.reset.disabled = Boolean(flip);
 
     if (deck.length === 0) {
       ui.status.textContent =
-        'Semua 52 kartu sudah diambil. Tekan Reset Dek untuk memulai eksperimen baru.';
+        `Semua ${configuredDeck.length} kartu sudah diambil. Tekan Reset Dek untuk memulai eksperimen baru.`;
     }
+  }
+
+  function renderProbabilityLearning() {
+    const outcomes = getCardEventOutcomes(configuredDeck, selectedEvent);
+    const favorableCount = outcomes.filter(({ favorable }) => favorable).length;
+    const totalCount = outcomes.length;
+    const percentage = (favorableCount / totalCount) * 100;
+    const formattedPercentage = `${percentage.toFixed(2).replace('.', ',')}%`;
+    const fraction = simplifyFraction(favorableCount, totalCount);
+    const eventLabel = selectedEvent.label;
+
+    ui.sampleCount.textContent = `${favorableCount} dari ${totalCount} kemungkinan`;
+    ui.sampleDescription.textContent =
+      `Setiap kartu adalah satu hasil yang sama-sama mungkin. ${favorableCount} kartu memenuhi kejadian ${eventLabel}, sedangkan ${totalCount - favorableCount} kartu lainnya tidak.`;
+    ui.sampleEventLabel.textContent = `Kejadian aktif: ${eventLabel}`;
+    ui.sampleGrid.setAttribute('aria-label', `${totalCount} kartu dalam ruang sampel; ${favorableCount} memenuhi ${eventLabel}`);
+    ui.sampleGrid.replaceChildren();
+
+    outcomes.forEach(({ card, favorable }) => {
+      const tile = document.createElement('div');
+      tile.className = [
+        'cards-sample-card',
+        card.red ? 'is-red' : 'is-black',
+        favorable ? 'is-favorable' : '',
+      ].filter(Boolean).join(' ');
+      tile.setAttribute('role', 'listitem');
+      tile.setAttribute(
+        'aria-label',
+        `${rankLabels[card.rank] ?? card.rank} ${suitLabels.get(card.suit)}${favorable ? ', memenuhi kejadian' : ''}`,
+      );
+
+      const corner = document.createElement('span');
+      corner.className = 'cards-sample-card__corner';
+      corner.textContent = `${card.rank}${card.symbol}`;
+      const symbol = document.createElement('span');
+      symbol.className = 'cards-sample-card__symbol';
+      symbol.textContent = card.symbol;
+      const bottom = document.createElement('span');
+      bottom.className = 'cards-sample-card__bottom';
+      bottom.textContent = card.rank;
+      tile.append(corner, symbol, bottom);
+      ui.sampleGrid.appendChild(tile);
+    });
+
+    ui.probabilityQuestion.textContent = `Berapa peluang mengambil kartu ${eventLabel} dari dek ini?`;
+    ui.answerFraction.textContent = fraction;
+    ui.answerPercent.textContent = `= ${formattedPercentage}`;
+    ui.answerDescription.textContent =
+      `${favorableCount} dari ${totalCount} kartu memenuhi kejadian ${eventLabel}. Karena semua kartu memiliki peluang terambil yang sama, peluangnya adalah banyak kartu yang sesuai dibagi seluruh kartu.`;
+    ui.answerBar.style.width = `${percentage}%`;
+    ui.answerTrack.setAttribute('aria-valuenow', percentage.toFixed(2));
+    ui.answerCount.textContent = `${favorableCount} dari ${totalCount} kartu`;
+
+    const steps = [
+      {
+        title: 'Tentukan ruang sampel',
+        description: `Dek yang aktif berisi ${totalCount} kartu unik. Setiap kartu merupakan satu hasil yang mungkin.`,
+        formula: `n(S) = ${totalCount} kartu`,
+      },
+      {
+        title: 'Hitung kartu yang sesuai',
+        description: favorableCount
+          ? `Kejadian ${eventLabel} dipenuhi oleh ${favorableCount} kartu. Kartu yang cocok diberi warna pada ruang sampel di atas.`
+          : `Tidak ada kartu dalam dek ini yang memenuhi kejadian ${eventLabel}.`,
+        formula: `n(A) = ${favorableCount} kartu`,
+      },
+      {
+        title: 'Gunakan rumus peluang',
+        description: 'Bagi banyak hasil yang sesuai dengan banyak seluruh hasil yang mungkin.',
+        formula: `P(A) = n(A) / n(S) = ${favorableCount}/${totalCount} = ${fraction}`,
+      },
+      {
+        title: 'Ubah menjadi persentase',
+        description: 'Kalikan nilai peluang dengan 100% agar lebih mudah dibaca.',
+        formula: `P(A) = ${favorableCount}/${totalCount} × 100% = ${formattedPercentage}`,
+      },
+    ];
+
+    ui.probabilitySteps.replaceChildren(...steps.map(({ title, description, formula }) => {
+      const item = document.createElement('li');
+      const heading = document.createElement('strong');
+      heading.textContent = title;
+      const detail = document.createElement('p');
+      detail.textContent = description;
+      const math = document.createElement('span');
+      math.textContent = formula;
+      item.append(heading, detail, math);
+      return item;
+    }));
+  }
+
+  function getDeckSelection() {
+    return {
+      suits: ui.deckSuits.filter((input) => input.checked).map((input) => input.value),
+      ranks: ui.deckRanks.filter((input) => input.checked).map((input) => input.value),
+    };
+  }
+
+  function updateDeckPreview() {
+    const selection = getDeckSelection();
+    const cardCount = selection.suits.length * selection.ranks.length;
+    ui.deckPreview.textContent = cardCount
+      ? `Komposisi pilihan berisi ${cardCount} kartu.`
+      : 'Pilih setidaknya satu jenis dan satu nilai kartu.';
+    ui.applyDeck.disabled = cardCount === 0 || Boolean(flip);
+  }
+
+  function applyDeckPreset() {
+    const presets = {
+      standard: { suits: CARD_SUITS.map(({ name }) => name), ranks: [...CARD_RANKS] },
+      red: { suits: ['hearts', 'diamonds'], ranks: [...CARD_RANKS] },
+      black: { suits: ['clubs', 'spades'], ranks: [...CARD_RANKS] },
+      hearts: { suits: ['hearts'], ranks: [...CARD_RANKS] },
+      diamonds: { suits: ['diamonds'], ranks: [...CARD_RANKS] },
+      clubs: { suits: ['clubs'], ranks: [...CARD_RANKS] },
+      spades: { suits: ['spades'], ranks: [...CARD_RANKS] },
+      numbered: { suits: CARD_SUITS.map(({ name }) => name), ranks: CARD_RANKS.filter((rank) => /^\d+$/.test(rank)) },
+    };
+    const preset = presets[ui.deckPreset.value];
+    if (!preset) {
+      updateDeckPreview();
+      return;
+    }
+
+    ui.deckSuits.forEach((input) => { input.checked = preset.suits.includes(input.value); });
+    ui.deckRanks.forEach((input) => { input.checked = preset.ranks.includes(input.value); });
+    updateDeckPreview();
+  }
+
+  function applyCardEvent() {
+    if (flip) {
+      ui.eventStatus.textContent = 'Tunggu sampai animasi pengambilan kartu selesai sebelum mengubah kejadian.';
+      return;
+    }
+    let nextEvent;
+    try {
+      nextEvent = parseCardEvent(ui.event.value);
+    } catch (error) {
+      ui.event.setCustomValidity(error.message);
+      ui.event.reportValidity();
+      ui.eventStatus.textContent = error.message;
+      return;
+    }
+
+    ui.event.setCustomValidity('');
+    selectedEvent = nextEvent;
+    liveHistory = [];
+    preDrawInfo = null;
+    ui.eventStatus.textContent = `Kejadian aktif: ${selectedEvent.label}.`;
+    updateStats();
+    renderProbabilityLearning();
+    if (liveUI) updateLivePanel();
+  }
+
+  function applyDeckSettings() {
+    if (flip) {
+      ui.deckStatus.textContent = 'Tunggu sampai animasi pengambilan kartu selesai sebelum mengubah isi dek.';
+      return;
+    }
+    const selection = getDeckSelection();
+    let nextDeck;
+    try {
+      nextDeck = createDeck(selection);
+    } catch (error) {
+      ui.deckStatus.textContent = error.message;
+      return;
+    }
+
+    configuredDeck = nextDeck;
+    deck = shuffleDeck(configuredDeck);
+    drawnCards = [];
+    liveHistory = [];
+    preDrawInfo = null;
+    cardRoot.rotation.set(0, Math.PI, 0);
+    cardRoot.position.set(0, -0.03, 0.25);
+    ui.last.textContent = 'Belum ada';
+    ui.status.textContent = `Dek baru berisi ${configuredDeck.length} kartu dan telah diacak.`;
+    ui.deckStatus.textContent = `Dek diterapkan: ${configuredDeck.length} kartu unik. Peluang teori dihitung dari dek ini.`;
+    updateStats();
+    renderProbabilityLearning();
+    if (liveUI) updateLivePanel();
   }
 
   /* ======================================
@@ -500,13 +722,12 @@ function startCardsLab() {
     if (flip || deck.length === 0) return;
 
     /* Capture conditional probability BEFORE this draw */
-    const eventKey       = ui.event.value;
     const totalBefore    = deck.length;
     const favorableBefore = deck.filter(
-      (c) => isFavorable(c, eventKey)
+      (card) => selectedEvent.matches(card)
     ).length;
 
-    preDrawInfo = { totalBefore, favorableBefore, eventKey };
+    preDrawInfo = { totalBefore, favorableBefore, event: selectedEvent };
 
     /* Existing draw logic */
     const selectedCard = deck.pop();
@@ -545,7 +766,7 @@ function startCardsLab() {
   function resetCards() {
     if (flip) return;
 
-    deck = createDeck();
+    deck = shuffleDeck(configuredDeck);
     drawnCards = [];
     liveHistory = [];
     preDrawInfo = null;
@@ -575,7 +796,7 @@ function startCardsLab() {
 
     /* Log this draw with pre-draw probability */
     if (preDrawInfo) {
-      const isHit = isFavorable(card, preDrawInfo.eventKey);
+      const isHit = preDrawInfo.event.matches(card);
       liveHistory.push({
         num:             liveHistory.length + 1,
         card:            `${card.rank}${card.symbol}`,
@@ -626,15 +847,32 @@ function startCardsLab() {
   ui.draw.addEventListener('click', drawCard);
   ui.reset.addEventListener('click', resetCards);
 
-  /* When event type changes, recalculate — history is still valid
-     (it was recorded with that draw's specific event context),
-     but the CURRENT panel needs updating with new event counts */
-  ui.event.addEventListener('change', () => {
-    liveHistory = [];
-    preDrawInfo = null;
-    updateStats();
-    if (liveUI) updateLivePanel();
+  ui.applyEvent.addEventListener('click', applyCardEvent);
+  ui.eventPreset.addEventListener('change', () => {
+    if (!ui.eventPreset.value) return;
+    ui.event.value = ui.eventPreset.value;
+    ui.event.setCustomValidity('');
+    applyCardEvent();
   });
+  ui.event.addEventListener('input', () => {
+    ui.eventPreset.value = '';
+    ui.event.setCustomValidity('');
+    ui.eventStatus.textContent = 'Kejadian belum diterapkan. Tekan Terapkan kejadian untuk memperbarui peluang.';
+  });
+  ui.event.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      applyCardEvent();
+    }
+  });
+  ui.deckPreset.addEventListener('change', applyDeckPreset);
+  [...ui.deckSuits, ...ui.deckRanks].forEach((input) => {
+    input.addEventListener('change', () => {
+      ui.deckPreset.value = 'custom';
+      updateDeckPreview();
+    });
+  });
+  ui.applyDeck.addEventListener('click', applyDeckSettings);
 
   const disposeRendererResize = observeRendererSize(ui.host, renderer, camera);
 
@@ -642,7 +880,9 @@ function startCardsLab() {
      START
   ====================================== */
 
+  updateDeckPreview();
   updateStats();
+  renderProbabilityLearning();
   animate();
 
   /* Build live panel after animation starts */

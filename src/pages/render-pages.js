@@ -10,6 +10,7 @@ import distributionsPage from './distributions.html?raw';
 import continuousPage from './continuous.html?raw';
 import learningPage from './learning.html?raw';
 import guidePage from './guide.html?raw';
+import aboutPage from './about.html?raw';
 
 const pageTemplates = [
   homePage,
@@ -23,6 +24,7 @@ const pageTemplates = [
   continuousPage,
   learningPage,
   guidePage,
+  aboutPage,
 ];
 
 export function renderPages() {

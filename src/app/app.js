@@ -14,7 +14,8 @@ export function initApp() {
   const elements = {
     sceneContainer: document.querySelector('#dice-scene'),
     diceCount: document.querySelector('#dice-count'),
-    targetSum: document.querySelector('#target-sum'),
+    eventPreset: document.querySelector('#dice-event-preset'),
+    eventQuery: document.querySelector('#dice-event'),
     applyConfiguration: document.querySelector('#apply-dice-config'),
     configurationStatus: document.querySelector('#dice-config-status'),
     diceValues: document.querySelector('#dice-values'),

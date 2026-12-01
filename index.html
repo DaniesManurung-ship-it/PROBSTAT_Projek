@@ -1,15 +1,91 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="light" data-active-page="home">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3fbf5" />
     <meta name="description" content="Belajar probabilitas melalui eksperimen dan visualisasi 3D interaktif." />
     <title>Probability 3D — Belajar Peluang Secara Visual</title>
+    <script>
+      try {
+        const theme = window.localStorage.getItem('probability-3d-theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch (error) {
+        console.warn('Preferensi tema awal tidak dapat dibaca.', error);
+      }
+    </script>
+    <style>
+      html:not(.app-ready) body { visibility: hidden; }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="/src/features/opening/opening.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="/src/styles/stitch-theme.css" />
   </head>
   <body>
     <div id="app">
+      <div class="site-atmosphere" id="site-atmosphere" aria-hidden="true">
+        <div class="site-atmosphere__cursor-glow"></div>
+        <div class="site-atmosphere__object site-atmosphere__orbit site-atmosphere__orbit--upper-left" data-site-object data-site-speed="0.009" data-site-limit="13" data-site-depth="0.55"><i></i></div>
+        <svg class="site-atmosphere__object site-atmosphere__die" viewBox="0 0 96 96" data-site-object data-site-speed="0.014" data-site-limit="20" data-site-depth="0.8">
+          <path class="site-atmosphere__die-top" d="m18 27 31-15 30 16-31 16z" />
+          <path class="site-atmosphere__die-left" d="m18 27 30 17v38L18 64z" />
+          <path class="site-atmosphere__die-right" d="m48 44 31-16v37L48 82z" />
+          <g class="site-atmosphere__die-pips">
+            <circle cx="27" cy="38" r="2.7" /><circle cx="38" cy="44" r="2.7" /><circle cx="27" cy="53" r="2.7" />
+            <circle cx="57" cy="43" r="2.7" /><circle cx="70" cy="36" r="2.7" /><circle cx="70" cy="53" r="2.7" />
+          </g>
+        </svg>
+        <span class="site-atmosphere__object site-atmosphere__formula site-atmosphere__formula--upper" data-site-object data-site-speed="0.006" data-site-limit="10" data-site-depth="0.3">P(A ∩ B)</span>
+        <div class="site-atmosphere__object site-atmosphere__card site-atmosphere__card--ace" data-site-object data-site-speed="0.012" data-site-limit="18" data-site-depth="0.7">
+          <b>A</b><span>♥</span><i>A</i>
+        </div>
+        <svg class="site-atmosphere__object site-atmosphere__chart site-atmosphere__chart--curve" viewBox="0 0 150 92" data-site-object data-site-speed="0.008" data-site-limit="15" data-site-depth="0.45">
+          <path class="site-atmosphere__chart-axis" d="M12 8v70h128" />
+          <path class="site-atmosphere__curve-line" d="M18 72c21-1 27-9 37-30 9-20 16-31 30-31s21 11 30 31c10 21 16 29 28 30" />
+          <path class="site-atmosphere__curve-fill" d="M18 72c21-1 27-9 37-30 9-20 16-31 30-31s21 11 30 31c10 21 16 29 28 30z" />
+          <path class="site-atmosphere__chart-guide" d="M85 11v61" />
+        </svg>
+        <div class="site-atmosphere__object site-atmosphere__coin" data-site-object data-site-speed="0.016" data-site-limit="22" data-site-depth="0.9">
+          <span>P</span><b>½</b>
+        </div>
+        <span class="site-atmosphere__object site-atmosphere__formula site-atmosphere__formula--left" data-site-object data-site-speed="0.01" data-site-limit="15" data-site-depth="0.55">P(A | B)</span>
+        <svg class="site-atmosphere__object site-atmosphere__chart site-atmosphere__chart--histogram" viewBox="0 0 140 92" data-site-object data-site-speed="0.011" data-site-limit="17" data-site-depth="0.72">
+          <path class="site-atmosphere__chart-axis" d="M12 10v68h116" />
+          <rect x="25" y="58" width="13" height="20" rx="2" />
+          <rect x="45" y="43" width="13" height="35" rx="2" />
+          <rect x="65" y="24" width="13" height="54" rx="2" />
+          <rect x="85" y="34" width="13" height="44" rx="2" />
+          <rect x="105" y="53" width="13" height="25" rx="2" />
+          <path class="site-atmosphere__chart-baseline" d="M21 82h101" />
+        </svg>
+        <div class="site-atmosphere__object site-atmosphere__balls" data-site-object data-site-speed="0.018" data-site-limit="23" data-site-depth="1">
+          <i></i><i></i><i></i><i></i>
+        </div>
+        <div class="site-atmosphere__object site-atmosphere__orbit site-atmosphere__orbit--right" data-site-object data-site-speed="0.007" data-site-limit="12" data-site-depth="0.4"><i></i></div>
+        <div class="site-atmosphere__object site-atmosphere__card site-atmosphere__card--queen" data-site-object data-site-speed="0.013" data-site-limit="19" data-site-depth="0.75">
+          <b>Q</b><span>♦</span><i>Q</i>
+        </div>
+        <svg class="site-atmosphere__object site-atmosphere__chart site-atmosphere__chart--scatter" viewBox="0 0 130 90" data-site-object data-site-speed="0.01" data-site-limit="16" data-site-depth="0.65">
+          <path class="site-atmosphere__chart-axis" d="M12 8v68h108" />
+          <path class="site-atmosphere__scatter-line" d="m24 64 19-9 20-19 18 12 20-24 17-11" />
+          <g class="site-atmosphere__scatter-dots">
+            <circle cx="24" cy="64" r="3" /><circle cx="43" cy="55" r="3" /><circle cx="63" cy="36" r="3" />
+            <circle cx="81" cy="48" r="3" /><circle cx="101" cy="24" r="3" /><circle cx="118" cy="13" r="3" />
+          </g>
+        </svg>
+        <div class="site-atmosphere__object site-atmosphere__coin site-atmosphere__coin--blue" data-site-object data-site-speed="0.015" data-site-limit="20" data-site-depth="0.85">
+          <span>0</span><b>1</b>
+        </div>
+        <span class="site-atmosphere__object site-atmosphere__formula site-atmosphere__formula--right" data-site-object data-site-speed="0.008" data-site-limit="13" data-site-depth="0.4">Σ x · P(x)</span>
+        <span class="site-atmosphere__object site-atmosphere__formula site-atmosphere__formula--lower" data-site-object data-site-speed="0.012" data-site-limit="18" data-site-depth="0.75">μ  ±  σ</span>
+        <div class="site-atmosphere__object site-atmosphere__orbit site-atmosphere__orbit--lower-left" data-site-object data-site-speed="0.006" data-site-limit="11" data-site-depth="0.35"><i></i></div>
+        <span class="site-atmosphere__object site-atmosphere__formula site-atmosphere__formula--bottom" data-site-object data-site-speed="0.01" data-site-limit="14" data-site-depth="0.6">n → ∞</span>
+      </div>
       <header class="topbar">
         <div class="topbar-content" id="topbar-content">
           <a class="brand" href="#page-home" aria-label="Probabilitas dan Statistika — Beranda">
@@ -35,8 +111,9 @@
             <a href="#page-quiz" data-page-link="quiz">Quiz &amp; Evaluasi</a>
             <a href="#page-learning" data-page-link="learning">Materi</a>
             <a href="#page-guide" data-page-link="guide">Panduan</a>
+            <a href="#page-about" data-page-link="about">Tentang</a>
           </nav>
-          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Ganti ke mode gelap" aria-pressed="false" title="Ganti ke mode gelap">
+          <button class="theme-toggle" id="theme-toggle" data-theme-toggle type="button" aria-label="Ganti ke mode gelap" aria-pressed="false" title="Ganti ke mode gelap">
             <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
@@ -79,6 +156,16 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg>
             <span>Lainnya</span>
           </button>
+          <button class="mobile-theme-control" id="mobile-theme-toggle" data-theme-toggle type="button" aria-label="Ganti ke mode gelap" aria-pressed="false" title="Ganti ke mode gelap">
+            <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+            </svg>
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.6 8.6 0 1 0 20.2 15.4Z"></path>
+            </svg>
+            <span>Tema</span>
+          </button>
         </nav>
         <nav class="mobile-nav-more-menu" id="mobile-nav-more-menu" aria-label="Halaman lainnya">
           <a href="#page-coin" data-page-link="coin">Koin</a>
@@ -87,6 +174,7 @@
           <a href="#page-distributions" data-page-link="distributions">Distribusi Diskrit</a>
           <a href="#page-continuous" data-page-link="continuous">Distribusi Kontinu</a>
           <a href="#page-guide" data-page-link="guide">Panduan</a>
+          <a href="#page-about" data-page-link="about">Tentang</a>
         </nav>
       </header>
 
@@ -105,6 +193,7 @@
               <a href="#page-home">Beranda</a>
               <a href="#page-dice">Laboratorium</a>
               <a href="#page-learning">Materi</a>
+              <a href="#page-about">Tentang</a>
               <a href="#page-home">Kembali ke atas ↑</a>
             </nav>
           </div>

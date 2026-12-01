@@ -17,6 +17,7 @@ export function formatMathText(value) {
     .replace(/\\neq/g, '≠')
     .replace(/\\approx/g, '≈')
     .replace(/\\pm/g, '±')
+    .replace(/\\lambda/g, 'λ')
     .replace(/\\mu/g, 'μ')
     .replace(/\\sigma/g, 'σ')
     .replace(/\\Phi/g, 'Φ')
@@ -33,4 +34,10 @@ export function formatMathText(value) {
     ))
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export function formatMathMarkup(value) {
+  return formatMathText(value)
+    .replace(/\^\(([^()]*)\)/g, '<sup>$1</sup>')
+    .replace(/\^([A-Za-z0-9]+)/g, '<sup>$1</sup>');
 }

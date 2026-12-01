@@ -145,6 +145,11 @@ const routes = [
       secondaryTarget: 'page-dice',
     },
   },
+  {
+    id: 'about',
+    label: 'Tentang',
+    sectionIds: ['about'],
+  },
 ];
 
 function createRouteHero(route) {

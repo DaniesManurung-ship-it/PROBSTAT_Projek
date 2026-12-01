@@ -7,13 +7,12 @@ function updateTheme(theme) {
   document.querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', isDark ? '#0b1220' : '#f3fbf5');
 
-  const toggle = document.querySelector('#theme-toggle');
-  if (toggle) {
+  document.querySelectorAll('[data-theme-toggle]').forEach((toggle) => {
     const label = isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap';
     toggle.setAttribute('aria-label', label);
     toggle.setAttribute('title', label);
     toggle.setAttribute('aria-pressed', String(isDark));
-  }
+  });
 
   window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, {
     detail: { theme: isDark ? 'dark' : 'light' },
@@ -47,13 +46,13 @@ export function initTheme() {
 
   updateTheme(savedTheme);
 
-  const toggle = document.querySelector('#theme-toggle');
-  if (!toggle) {
+  const toggles = document.querySelectorAll('[data-theme-toggle]');
+  if (!toggles.length) {
     console.error('Tombol pergantian tema #theme-toggle tidak ditemukan.');
     return;
   }
 
-  toggle.addEventListener('click', () => {
+  toggles.forEach((toggle) => toggle.addEventListener('click', () => {
     const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     try {
       window.localStorage.setItem(STORAGE_KEY, nextTheme);
@@ -61,5 +60,5 @@ export function initTheme() {
       console.warn('Preferensi tema tidak dapat disimpan di browser.', error);
     }
     updateTheme(nextTheme);
-  });
+  }));
 }

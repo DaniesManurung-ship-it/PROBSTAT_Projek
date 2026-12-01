@@ -1,12 +1,12 @@
 /** Pure probability helpers. Keep mathematical truth separate from rendering. */
 export const MAX_DICE_COUNT = 3;
 
-export function getDiceSumOutcomes(targetSum = 7, diceCount = 2) {
+function enumerateDiceOutcomes(diceCount, isFavorable) {
   if (!Number.isInteger(diceCount) || diceCount < 1 || diceCount > MAX_DICE_COUNT) {
     throw new RangeError(`Jumlah dadu harus berupa bilangan bulat 1-${MAX_DICE_COUNT}.`);
   }
-  if (!Number.isSafeInteger(targetSum)) {
-    throw new TypeError('Target jumlah harus berupa bilangan bulat yang aman.');
+  if (typeof isFavorable !== 'function') {
+    throw new TypeError('Kejadian dadu harus berupa fungsi pemeriksa hasil.');
   }
 
   const outcomes = [];
@@ -17,7 +17,7 @@ export function getDiceSumOutcomes(targetSum = 7, diceCount = 2) {
         dieA: values[0],
         dieB: values[1],
         sum,
-        favorable: sum === targetSum,
+        favorable: isFavorable(sum, values),
       });
       return;
     }
@@ -29,6 +29,17 @@ export function getDiceSumOutcomes(targetSum = 7, diceCount = 2) {
 
   visit([], 0);
   return outcomes;
+}
+
+export function getDiceSumOutcomes(targetSum = 7, diceCount = 2) {
+  if (!Number.isSafeInteger(targetSum)) {
+    throw new TypeError('Target jumlah harus berupa bilangan bulat yang aman.');
+  }
+  return enumerateDiceOutcomes(diceCount, (sum) => sum === targetSum);
+}
+
+export function getDiceEventOutcomes(matches, diceCount = 2) {
+  return enumerateDiceOutcomes(diceCount, matches);
 }
 
 export function calculateProbability(favorableCount, totalCount) {

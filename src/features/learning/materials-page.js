@@ -1,6 +1,7 @@
 import materialsMarkdown from '../../../materi.md?raw';
 import { calculateMaterial, getCalculatorDefinition } from './materials-math.js';
-import { formatMathText } from '../../utils/math-text.js';
+import { formatMathMarkup } from '../../utils/math-text.js';
+import { initMaterialsCourseGuide } from './materials-course-guide.js';
 
 const STORAGE_KEY = 'probability-3d-learning-progress';
 const categories = [
@@ -117,10 +118,19 @@ function escapeHtml(value) {
 }
 
 function renderInline(text) {
-  let html = formatMathText(escapeHtml(text));
+  let html = formatMathMarkup(escapeHtml(text));
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   return html;
+}
+
+function renderComponents(components) {
+  const entries = components
+    .split(/;\s*|(?<=[.!?])\s+(?=[A-Z0-9])/u)
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => entry.replace(/^(.+?)\s+adalah\s+/u, '$1 = '));
+  return `<ul class="lesson-components">${entries.map((entry) => `<li>${formatMathMarkup(escapeHtml(entry))}</li>`).join('')}</ul>`;
 }
 
 function renderMarkdown(markdown) {
@@ -318,6 +328,7 @@ export function initMaterialsPage() {
       </dialog>
     </div>
   `;
+  initMaterialsCourseGuide(root.querySelector('.materials-learning__intro'));
 
   const grid = root.querySelector('[data-lesson-grid]');
   const dialog = root.querySelector('.lesson-dialog');
@@ -443,8 +454,8 @@ export function initMaterialsPage() {
       </section>
       <section id="lesson-formula" class="lesson-detail-section">
         <span class="lesson-section-label">RUMUS DAN KOMPONEN</span>
-        <div class="lesson-formula">${escapeHtml(lesson.details.formula)}</div>
-        <p>${escapeHtml(lesson.details.components)}</p>
+        <div class="lesson-formula">${formatMathMarkup(escapeHtml(lesson.details.formula))}</div>
+        ${renderComponents(lesson.details.components)}
       </section>
       <section id="lesson-application" class="lesson-detail-section">
         <span class="lesson-section-label">CONTOH PENERAPAN</span>
