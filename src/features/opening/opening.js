@@ -3,9 +3,14 @@ const stage = document.querySelector('#opening-stage');
 if (stage) {
   const screen = stage.querySelector('.opening-screen');
   const artwork = stage.querySelector('.opening-art');
+  const copy = stage.querySelector('.opening-copy');
+  const card = stage.querySelector('.opening-card');
   const scrollButton = stage.querySelector('.opening-scroll');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let progress = 0;
+  let stageTop = 0;
+  let stageHeight = 0;
+  let scrollDistance = 0;
   let pointerX = 0;
   let pointerY = 0;
   let frame = 0;
@@ -26,17 +31,21 @@ if (stage) {
         '--opening-title-x',
         '--opening-title-scale',
         '--opening-title-opacity',
+      ].forEach((property) => copy.style.removeProperty(property));
+      [
         '--opening-art-y',
         '--opening-art-scale',
         '--opening-art-opacity',
-        '--opening-background-opacity',
+        '--opening-pointer-x',
+      ].forEach((property) => artwork.style.removeProperty(property));
+      screen.style.removeProperty('--opening-background-opacity');
+      [
         '--opening-card-opacity',
         '--opening-card-y',
         '--opening-card-rotation',
         '--opening-card-tilt',
-        '--opening-scroll-opacity',
-      ].forEach((property) => stage.style.removeProperty(property));
-      artwork.style.removeProperty('--opening-pointer-x');
+      ].forEach((property) => card.style.removeProperty(property));
+      scrollButton.style.removeProperty('--opening-scroll-opacity');
       return;
     }
 
@@ -44,20 +53,20 @@ if (stage) {
     const cardEntrance = clamp((progress - 0.12) / 0.2);
     const cardRotation = clamp((progress - 0.08) / 0.9);
 
-    stage.style.setProperty('--opening-title-y', `${-progress * 92 + pointerY * -5}px`);
-    stage.style.setProperty('--opening-title-x', `${pointerX * -6}px`);
-    stage.style.setProperty('--opening-title-scale', String(1 - progress * 0.1));
-    stage.style.setProperty('--opening-title-opacity', String(Math.max(0, 1 - Math.max(0, progress - 0.32) * 1.48)));
-    stage.style.setProperty('--opening-art-y', `${progress * 115 + pointerY * 13}px`);
-    stage.style.setProperty('--opening-art-scale', String(1 - progress * 0.055));
-    stage.style.setProperty('--opening-art-opacity', String(Math.max(0.05, 1 - progress * 0.94)));
-    stage.style.setProperty('--opening-background-opacity', String(1 - progress * 0.72));
-    stage.style.setProperty('--opening-card-opacity', String(cardEntrance));
-    stage.style.setProperty('--opening-card-y', `${(1 - cardEntrance) * 120}px`);
-    stage.style.setProperty('--opening-card-rotation', `${cardRotation * 360}deg`);
-    stage.style.setProperty('--opening-card-tilt', `${8 * (1 - cardEntrance)}deg`);
-    stage.style.setProperty('--opening-scroll-opacity', String(1 - clamp(progress / 0.16)));
+    copy.style.setProperty('--opening-title-y', `${-progress * 92 + pointerY * -5}px`);
+    copy.style.setProperty('--opening-title-x', `${pointerX * -6}px`);
+    copy.style.setProperty('--opening-title-scale', String(1 - progress * 0.1));
+    copy.style.setProperty('--opening-title-opacity', String(Math.max(0, 1 - Math.max(0, progress - 0.32) * 1.48)));
+    artwork.style.setProperty('--opening-art-y', `${progress * 115 + pointerY * 13}px`);
+    artwork.style.setProperty('--opening-art-scale', String(1 - progress * 0.055));
+    artwork.style.setProperty('--opening-art-opacity', String(Math.max(0.05, 1 - progress * 0.94)));
     artwork.style.setProperty('--opening-pointer-x', `${pointerX * 15}px`);
+    screen.style.setProperty('--opening-background-opacity', String(1 - progress * 0.72));
+    card.style.setProperty('--opening-card-opacity', String(cardEntrance));
+    card.style.setProperty('--opening-card-y', `${(1 - cardEntrance) * 120}px`);
+    card.style.setProperty('--opening-card-rotation', `${cardRotation * 360}deg`);
+    card.style.setProperty('--opening-card-tilt', `${8 * (1 - cardEntrance)}deg`);
+    scrollButton.style.setProperty('--opening-scroll-opacity', String(1 - clamp(progress / 0.16)));
   }
 
   function scheduleRender() {
@@ -66,19 +75,30 @@ if (stage) {
 
   function updateProgress() {
     if (openingFinished || transitionStarted) return;
-    const stageRect = stage.getBoundingClientRect();
-    const scrollDistance = stage.offsetHeight - window.innerHeight;
     progress = scrollDistance > 0
-      ? Math.min(1, Math.max(0, -stageRect.top / scrollDistance))
+      ? Math.min(1, Math.max(0, (window.scrollY - stageTop) / scrollDistance))
       : 1;
     scheduleRender();
 
-    if (stageRect.bottom <= 0 || (!reduceMotion.matches && progress >= 0.985)) beginHomeTransition();
+    if (window.scrollY >= stageTop + stageHeight ||
+      (!reduceMotion.matches && progress >= 0.985)) beginHomeTransition();
+  }
+
+  function measureStage() {
+    stageTop = stage.getBoundingClientRect().top + window.scrollY;
+    stageHeight = stage.offsetHeight;
+    scrollDistance = Math.max(0, stageHeight - window.innerHeight);
+  }
+
+  function handleResize() {
+    measureStage();
+    updateProgress();
   }
 
   function beginHomeTransition() {
     if (transitionStarted || openingFinished) return;
     transitionStarted = true;
+    if (frame) window.cancelAnimationFrame(frame);
     render();
     stage.inert = true;
     stage.setAttribute('aria-hidden', 'true');
@@ -108,10 +128,8 @@ if (stage) {
   }
 
   function scrollToHome() {
-    const scrollDistance = reduceMotion.matches
-      ? stage.offsetHeight
-      : stage.offsetHeight - window.innerHeight;
-    const target = Math.max(0, window.scrollY + stage.getBoundingClientRect().top + scrollDistance);
+    const distance = reduceMotion.matches ? stageHeight : scrollDistance;
+    const target = Math.max(0, stageTop + distance);
     window.scrollTo({ top: target, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
   }
 
@@ -134,15 +152,16 @@ if (stage) {
   }
 
   window.addEventListener('scroll', updateProgress, { passive: true });
-  window.addEventListener('resize', updateProgress, { passive: true });
+  window.addEventListener('resize', handleResize, { passive: true });
   document.addEventListener('click', handleNavigationClick);
   screen.addEventListener('pointermove', handlePointerMove, { passive: true });
   screen.addEventListener('pointerleave', resetPointer);
   scrollButton.addEventListener('click', scrollToHome);
   resetOpeningScroll();
+  measureStage();
   window.addEventListener('pagehide', () => {
     window.removeEventListener('scroll', updateProgress);
-    window.removeEventListener('resize', updateProgress);
+    window.removeEventListener('resize', handleResize);
     document.removeEventListener('click', handleNavigationClick);
     screen.removeEventListener('pointermove', handlePointerMove);
     screen.removeEventListener('pointerleave', resetPointer);

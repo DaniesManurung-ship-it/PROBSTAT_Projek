@@ -70,12 +70,12 @@ test('sends a structured-output request and validates the model response', async
   assert.equal(mock.calls[0].response_format.schema.type, 'object');
   assert.equal(mock.calls[0].store, false);
   assert.equal(mock.calls[0].automatic_continuation, false);
-  assert.ok(mock.options[0].timeout_ms > 0 && mock.options[0].timeout_ms <= 15000);
+  assert.ok(mock.options[0].timeout_ms > 0 && mock.options[0].timeout_ms <= 270000);
   assert.deepEqual(mock.options[0].retries, { strategy: 'none' });
   assert.equal(responseSchema.properties.category.type, 'string');
 });
 
-test('retries only temporary 503 failures with bounded exponential backoff and one total deadline', async () => {
+test('retries temporary 503 failures with bounded backoff and one total deadline', async () => {
   const unavailable = () => {
     const error = new Error('test-api-key-secret: upstream unavailable');
     error.name = 'InternalServerError';
@@ -108,11 +108,11 @@ test('retries only temporary 503 failures with bounded exponential backoff and o
 
   assert.equal(result.status, 'success');
   assert.equal(mock.calls.length, 3);
-  assert.deepEqual(delays, [250, 500]);
+  assert.deepEqual(delays, [1000, 2000]);
   assert.ok(mock.options.every((option) => option.timeout_ms > 0 && option.timeout_ms <= 5000));
   assert.equal(mock.calls.every((call) => call.model === 'gemini-test'), true);
   assert.equal(logs.at(-1).responseJson, true);
-  assert.equal(logs.at(-1).durationMs, 750);
+  assert.equal(logs.at(-1).durationMs, 3000);
   assert.doesNotMatch(JSON.stringify(logs), /test-api-key-secret/);
   assert.match(JSON.stringify(logs), /UNAVAILABLE/);
 });
@@ -136,7 +136,7 @@ test('does not retry authentication, permission, quota, or model errors', async 
   }
 });
 
-test('retries temporary connection failures but not request timeouts', async () => {
+test('retries temporary connection failures and request timeouts', async () => {
   const connection = new Error('temporary connection failure');
   connection.name = 'APIConnectionError';
   const mock = mockClient([connection, validDiceResponse()]);
@@ -149,7 +149,21 @@ test('retries temporary connection failures but not request timeouts', async () 
 
   assert.equal(result.status, 'success');
   assert.equal(mock.calls.length, 2);
-  assert.deepEqual(delays, [250]);
+  assert.deepEqual(delays, [1000]);
+
+  const timeout = new Error('temporary request timeout');
+  timeout.name = 'APIConnectionTimeoutError';
+  const timeoutMock = mockClient([timeout, validDiceResponse()]);
+  const timeoutDelays = [];
+  const timeoutResult = await createGeminiInterpreter({
+    client: timeoutMock.client,
+    model: 'mock-model',
+    timeoutMs: 5000,
+    sleep: async (delay) => timeoutDelays.push(delay)
+  })('soal');
+  assert.equal(timeoutResult.status, 'success');
+  assert.equal(timeoutMock.calls.length, 2);
+  assert.deepEqual(timeoutDelays, [1000]);
 });
 
 test('stops after the retry limit and preserves the final upstream 503', async () => {
@@ -179,7 +193,7 @@ test('stops after the retry limit and preserves the final upstream 503', async (
       error.diagnostics.attempts === 3
   );
   assert.equal(mock.calls.length, 3);
-  assert.deepEqual(delays, [250, 500]);
+  assert.deepEqual(delays, [1000, 2000]);
 });
 
 test('retry delays are included in the total request deadline', async () => {
@@ -193,7 +207,7 @@ test('retry delays are included in the total request deadline', async () => {
     createGeminiInterpreter({
       client: mock.client,
       model: 'gemini-test',
-      timeoutMs: 700,
+      timeoutMs: 1800,
       sleep: async (delay) => {
         delays.push(delay);
         clock += delay;
@@ -203,8 +217,8 @@ test('retry delays are included in the total request deadline', async () => {
     (error) => error.statusCode === 503 && error.diagnostics.attempts === 2
   );
   assert.equal(mock.calls.length, 2);
-  assert.deepEqual(delays, [250]);
-  assert.equal(mock.options[1].timeout_ms, 450);
+  assert.deepEqual(delays, [1000]);
+  assert.equal(mock.options[1].timeout_ms, 800);
 });
 
 test('maps quota and timeout failures to safe service errors', async () => {
@@ -219,18 +233,36 @@ test('maps quota and timeout failures to safe service errors', async () => {
   const timeout = new Error('request timeout');
   timeout.name = 'APIConnectionTimeoutError';
   const timeoutMock = mockClient(timeout);
+  let timeoutClock = 0;
   await assert.rejects(
-    createGeminiInterpreter({ client: timeoutMock.client, model: 'mock-model' })('soal'),
-    (error) => error.statusCode === 504 && /melewati batas waktu/.test(error.message)
+    createGeminiInterpreter({
+      client: timeoutMock.client,
+      model: 'mock-model',
+      timeoutMs: 5000,
+      sleep: async (delay) => { timeoutClock += delay; },
+      now: () => timeoutClock
+    })('soal'),
+    (error) => error.statusCode === 504 &&
+      /melewati batas waktu/.test(error.message) &&
+      error.diagnostics.attempts === 3
   );
-  assert.equal(timeoutMock.calls.length, 1);
+  assert.equal(timeoutMock.calls.length, 3);
 
   const gatewayTimeout = new Error('upstream request timed out');
   gatewayTimeout.status = 504;
   const gatewayMock = mockClient(gatewayTimeout);
+  let gatewayClock = 0;
   await assert.rejects(
-    createGeminiInterpreter({ client: gatewayMock.client, model: 'mock-model' })('soal'),
-    (error) => error.statusCode === 504 && /melewati batas waktu/.test(error.message)
+    createGeminiInterpreter({
+      client: gatewayMock.client,
+      model: 'mock-model',
+      timeoutMs: 5000,
+      sleep: async (delay) => { gatewayClock += delay; },
+      now: () => gatewayClock
+    })('soal'),
+    (error) => error.statusCode === 504 &&
+      /melewati batas waktu/.test(error.message) &&
+      error.diagnostics.attempts === 3
   );
 });
 

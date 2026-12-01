@@ -246,7 +246,9 @@ export function createApiHandler({
         requestStatus: statusCode === 504
           ? 'timeout'
           : statusCode === 503
-            ? 'unavailable'
+            ? error.code === 'AI_NOT_CONFIGURED'
+              ? 'configuration_error'
+              : 'unavailable'
             : statusCode === 401
               ? 'authentication_error'
               : statusCode === 403

@@ -117,10 +117,10 @@ Untuk satu dadu, eventType=factor_of berarti mencari semua mata dadu yang merupa
 Untuk dua atau tiga dadu, hitung jumlah ruang sampel sebagai 6 pangkat banyak dadu dan petakan kejadian jumlah ke sum_equals. Dalam konteks soal beberapa dadu yang dilempar bersama, kalimat seperti "tiga dadu dilempar bersamaan, brp peluang dapat 7" menanyakan jumlah mata dadu: gunakan diceCount=3, eventType=sum_equals, target=7, sidesPerDie=6, status=success. Jangan mengubah jumlah dadu yang disebut menjadi satu atau dua. Jika target "mendapat angka X" benar-benar ambigu antara nilai satu dadu dan jumlah seluruh dadu, nyatakan usulan interpretasi dengan needs_confirmation, bukan menghilangkan jumlah dadu.
 Koin: coinSide hanya angka/gambar. Kartu: petakan ke red/black/spade/ace/face. Warna bola yang didukung adalah merah, biru, kuning, dan putih; pertahankan jumlah serta warna target secara tepat. Gunakan 0 jika komposisi wadah disebut lengkap dan warna itu tidak ada dalam daftar; gunakan null jika komposisinya belum lengkap. Jika dua bola diambil dan kejadian menyebut "kedua bola berwarna merah", "kedua bola merah", atau "keduanya merah", artikan kedua bola harus berwarna merah: drawCount=2, ballTarget=merah, eventType=same_color_draw. Terapkan aturan yang sama untuk biru, kuning, atau putih dan variasi "terambilnya kedua bola berwarna ...". Jangan minta jumlah bola yang diambil lagi jika angka 2 sudah disebut; jangan menandai informasi kejadian ini sebagai belum ada. Untuk pengambilan dua bola, simpulkan tanpa pengembalian dari kata sekaligus/bersamaan/serentak; minta klarifikasi hanya jika cara pengambilan berurutan dan memang tidak dijelaskan. Permutasi/kombinasi perlu n dan r jelas. Peluang bersyarat hanya mendukung minat matematika/fisika dengan angka yang eksplisit dan arah syarat jelas. Confidence menyatakan keyakinan memahami maksud, bukan kebenaran hasil. Jangan menghitung untuk kategori yang dihitung mesin lokal; saat status=ai_solved, isi semua bagian solusi terperinci secara konsisten. Semua penjelasan dan visualisasi harus berbahasa Indonesia serta sesuai data soal.`;
 
-const TOTAL_REQUEST_TIMEOUT_MS = 15_000;
-const MAX_RETRIES = 2;
-const RETRY_BASE_DELAY_MS = 250;
-const RETRY_MAX_DELAY_MS = 1_000;
+const TOTAL_REQUEST_TIMEOUT_MS = 270_000;
+const MAX_RETRIES = 12;
+const RETRY_BASE_DELAY_MS = 1_000;
+const RETRY_MAX_DELAY_MS = 30_000;
 
 function isTimeoutError(error) {
   return error?.name === 'AbortError' ||
@@ -153,8 +153,8 @@ function getProviderErrorDetails(error, model, apiKey, attempts, durationMs) {
 
 function isRetryableFailure(error) {
   const status = Number(error?.status || error?.statusCode);
-  if (status) return status === 503;
-  if (isTimeoutError(error)) return false;
+  if (status) return [502, 503, 504].includes(status);
+  if (isTimeoutError(error)) return true;
 
   const code = String(error?.code || error?.cause?.code || '').toUpperCase();
   const message = String(error?.message || '').toLowerCase();

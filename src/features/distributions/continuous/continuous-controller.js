@@ -127,7 +127,7 @@ const FIELD_CONFIG = {
 };
 
 const SYMBOLS = {
-  exponential: [['λ', 'Laju rata-rata kejadian per satuan waktu.', 'λ=0,5 berarti rata-rata dua satuan waktu antar-kejadian.'], ['f(x)', 'Kerapatan peluang untuk waktu tunggu x ≥ 0.', 'f(x)=λe^(−λx).'], ['F(x)', 'Peluang bahwa waktu tunggu tidak melebihi x.', 'F(x)=1−e^(−λx).'], ['E(X)', 'Waktu tunggu rata-rata, yaitu 1/λ.', 'Jika λ=0,5 maka E(X)=2.']],
+  exponential: [['λ', 'Laju rata-rata kejadian per satuan waktu.', 'λ=0,5 berarti rata-rata dua satuan waktu antar-kejadian.'], ['f(x)', 'Kerapatan peluang untuk waktu tunggu x ≥ 0.', 'f(x)=λe^(-λx).'], ['F(x)', 'Peluang bahwa waktu tunggu tidak melebihi x.', 'F(x)=1−e^(-λx).'], ['E(X)', 'Waktu tunggu rata-rata, yaitu 1/λ.', 'Jika λ=0,5 maka E(X)=2.']],
   'student-t': [['df (ν)', 'Derajat bebas yang menentukan ketebalan ekor.', 'df=5 menghasilkan ekor lebih tebal dari Normal.'], ['f(t)', 'Kerapatan Student-t simetris di sekitar 0.', 'PDF ditentukan oleh derajat bebas ν.'], ['F(t)', 'Peluang kumulatif sampai nilai t.', 'CDF dihitung dari beta tak lengkap teratur.'], ['Var(t)', 'Varians hanya terdefinisi untuk df > 2.', 'Var(t)=df/(df−2) jika df>2.']],
   uniform: [['a, b', 'Batas terkecil dan terbesar yang mungkin.', 'Untuk Uniform(10, 20), panjang totalnya 10.'], ['f(x)', 'PDF atau tinggi kepadatan peluang.', 'Pada Uniform(10, 20), f(x)=1/10.'], ['F(x)', 'CDF: peluang sampai dengan x.', 'F(15)=0,50 pada Uniform(10, 20).'], ['E(X)', 'Mean atau titik tengah interval.', 'E(X)=(a+b)/2.'], ['Var(X)', 'Varians yang mengukur sebaran.', 'Var(X)=(b−a)²/12.']],
   normal: [['μ', 'Mean; pusat kurva Normal.', 'μ=70 adalah nilai pusat.'], ['σ', 'Simpangan baku; lebar sebaran.', 'σ=10 berarti satu unit Z setara 10 satuan X.'], ['Z', 'Skor baku: jarak dari μ dalam satuan σ.', 'Z=1 berarti satu σ di atas mean.'], ['Φ(z)', 'CDF Normal baku, luas di kiri z.', 'Φ(1,5)≈0,9332.']],
@@ -271,7 +271,7 @@ function renderCalculator() {
           <span class="continuous-model-badge">${material.label}</span>
         </div>
         <div class="continuous-formula-card">
-          <span>RUMUS FUNGSI KERAPATAN PROBABILITAS (PDF)</span>
+          <span>RUMUS UTAMA — CUKUP PAHAMI MAKNA SETIAP BAGIAN</span>
           <strong>${esc(getFormula(activeId))}</strong>
           <p>${esc(getIntroduction(activeId))}</p>
         </div>
@@ -648,12 +648,12 @@ function getConditions(id) {
 
 function getFormula(id) {
   return ({
-    uniform: 'f(x)=1/(b−a)  ·  F(x)=(x−a)/(b−a)  ·  P(c≤X≤d)=(d−c)/(b−a)  ·  E(X)=(a+b)/2  ·  Var(X)=(b−a)²/12',
-    normal: 'f(x)=1/(σ√(2π)) exp(−(x−μ)²/(2σ²))  ·  Z=(X−μ)/σ  ·  P(c≤X≤d)=Φ(z₂)−Φ(z₁)',
-    exponential: 'f(x)=λe^(−λx), x≥0  ·  F(x)=1−e^(−λx)  ·  E(X)=1/λ  ·  Var(X)=1/λ²',
-    'student-t': 'f(t)=Γ((ν+1)/2)/(√(νπ)Γ(ν/2)) · (1+t²/ν)^(-(ν+1)/2), ν=df',
-    sample: 'X̄ ~ N(μ, σ²/n)  ·  SE=σ/√n  ·  Z=(X̄−μ)/SE',
-    'binomial-normal': 'X~Bin(n,p) ≈ Y~N(μ=np, σ²=np(1−p))  ·  terapkan koreksi kontinuitas ±0,5'
+    uniform: 'Peluang interval = panjang irisan [c, d] dengan [a, b] ÷ (b − a)',
+    normal: 'Standarkan nilai: Z = (X − μ) ÷ σ  ·  Peluang interval = Φ(Z atas) − Φ(Z bawah)',
+    exponential: 'P(X ≤ x) = 1 − e^(-λx), untuk x ≥ 0  ·  P(X ≥ x) = e^(-λx), untuk x ≥ 0',
+    'student-t': 'Peluang dihitung dari luas kurva Student-t berdasarkan derajat bebas df',
+    sample: 'Ukuran sebaran rata-rata: SE = σ ÷ √n  ·  Skor baku: Z = (X̄ − μ) ÷ SE',
+    'binomial-normal': 'Hitung mean μ = n × p dan simpangan baku σ = √[n × p × (1 − p)], lalu gunakan pendekatan Normal'
   })[id];
 }
 

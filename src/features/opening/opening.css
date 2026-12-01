@@ -182,6 +182,7 @@
   transform: translate3d(var(--opening-title-x, 0px), var(--opening-title-y, 0px), 0) scale(var(--opening-title-scale, 1));
   transform-origin: 50% 40%;
   opacity: var(--opening-title-opacity, 1);
+  will-change: transform, opacity;
 }
 
 .opening-eyebrow {
@@ -239,6 +240,7 @@
   transform: translate3d(calc(-50% + var(--opening-pointer-x, 0px)), var(--opening-art-y, 0px), 0) scale(var(--opening-art-scale, 1));
   transform-origin: 50% 75%;
   opacity: var(--opening-art-opacity, 1);
+  will-change: transform, opacity;
 }
 
 .opening-art svg {
@@ -544,5 +546,13 @@
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .opening-float,
+  .opening-data-points circle,
+  .opening-scroll i {
+    animation-play-state: paused;
   }
 }

@@ -207,7 +207,7 @@ export function calculateBinomial({ n, p, eventType = 'exact', x, lower, upper }
   const pmf = binomialPmf(n, p, x ?? lower);
   const combination = eventType === 'exact' ? Math.exp(logCombination(n, x)) : null;
   const formula = eventType === 'exact'
-    ? 'P(X = x) = C(n, x) × pˣ × (1 − p)ⁿ⁻ˣ'
+    ? 'P(tepat x sukses) = C(n, x) × p^x × (1 − p)^(n − x)'
     : `P(X dalam rentang kejadian) = Σ P(X = i), untuk i = ${event.from} sampai ${event.to}`;
 
   return makeResult({
@@ -265,7 +265,7 @@ export function calculateMultinomial({ n, categories }) {
   const coefficient = Math.exp(logCoefficient);
   const categoryPowers = normalized.map(({ name, p, x }) => `${name}: (${p})^${x} = ${displayNumber(Math.pow(p, x))}`).join('; ');
   const categorySummary = normalized.map(({ name, p, x }) => `${name} (p=${p}, x=${x})`).join('; ');
-  const formula = 'P(X₁=x₁, …, Xₖ=xₖ) = n!/(x₁!…xₖ!) × ∏ pᵢˣⁱ';
+  const formula = 'P(komposisi kategori) = [n! ÷ (x₁! × x₂! × … × xₖ!)] × p₁^(x₁) × p₂^(x₂) × … × pₖ^(xₖ)';
 
   return makeResult({
     distribution: 'Multinomial',
@@ -294,7 +294,7 @@ export function calculateHypergeometric({ N, K, n, eventType = 'exact', x, lower
   const exactOtherWays = eventType === 'exact' ? Math.exp(logCombination(N - K, n - x)) : null;
   const exactSampleWays = eventType === 'exact' ? Math.exp(logCombination(N, n)) : null;
   const formula = eventType === 'exact'
-    ? 'P(X = x) = C(K, x) × C(N − K, n − x) / C(N, n)'
+    ? 'P(tepat x sukses) = [C(K, x) × C(N − K, n − x)] ÷ C(N, n)'
     : `P(X dalam rentang kejadian) = Σ P(X = i), untuk i = ${event.from} sampai ${event.to}`;
 
   return makeResult({
@@ -330,11 +330,11 @@ export function calculateGeometric({ p, eventType = 'exact', x, lower, upper }) 
   else probability = sumRange((value) => geometricPmf(p, value), lower, upper);
 
   const formula = eventType === 'exact'
-    ? 'P(X = x) = (1 − p)ˣ⁻¹ × p'
+    ? 'P(sukses pertama pada percobaan ke-x) = (1 − p)^(x − 1) × p'
     : eventType === 'atMost'
-      ? 'P(X ≤ x) = 1 − (1 − p)ˣ'
+      ? 'P(X ≤ x) = 1 − (1 − p)^x'
       : eventType === 'after'
-        ? 'P(X > x) = (1 − p)ˣ'
+        ? 'P(X > x) = (1 − p)^x'
         : `P(a ≤ X ≤ b) = Σ P(X = i), untuk i = ${lower} sampai ${upper}`;
 
   return makeResult({
@@ -378,7 +378,7 @@ export function calculateNegativeBinomial({ p, k, eventType = 'exact', x, lower,
   } else probability = sumRange((value) => negativeBinomialPmf(p, k, value), lower, upper);
 
   const formula = eventType === 'exact'
-    ? 'P(X = x) = C(x − 1, k − 1) × pᵏ × (1 − p)ˣ⁻ᵏ'
+    ? 'P(sukses ke-k pada percobaan ke-x) = C(x − 1, k − 1) × p^k × (1 − p)^(x − k)'
     : eventType === 'after'
       ? 'P(X > x) = P(jumlah sukses dalam x percobaan < k)'
       : `P(X dalam rentang kejadian) = Σ P(X = i), dengan i ≥ k`;
@@ -421,7 +421,7 @@ export function calculatePoisson({ lambda, interval = '', eventType = 'exact', x
   else probability = sumRange((value) => poissonPmf(lambda, value), event.from, event.to);
 
   const formula = eventType === 'exact'
-    ? 'P(X = x) = e⁻λ × λˣ / x!'
+    ? 'P(tepat x kejadian) = [e^(-λ) × λ^x] ÷ x!'
     : eventType === 'atLeast'
       ? 'P(X ≥ x) = Σ P(X = i), i = x, x+1, …'
       : `P(X dalam rentang kejadian) = Σ P(X = i), untuk i = ${event.from} sampai ${event.to}`;

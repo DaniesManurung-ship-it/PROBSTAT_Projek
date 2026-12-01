@@ -17,10 +17,7 @@
 
       <div id="balls-scene" class="balls-scene"></div>
 
-      <div class="balls-legend">
-        <span><i class="legend-red"></i> Merah: <b id="legend-red">5</b></span>
-        <span><i class="legend-blue"></i> Biru: <b id="legend-blue">3</b></span>
-        <span><i class="legend-yellow"></i> Kuning: <b id="legend-yellow">2</b></span>
+      <div class="balls-legend" id="balls-legend" aria-label="Jumlah bola tersisa">
       </div>
 
       <div class="balls-actions">
@@ -46,20 +43,20 @@
     <article class="balls-panel">
       <span class="section-kicker">PENGATURAN EKSPERIMEN</span>
 
-      <div class="balls-config-grid">
-        <label for="ball-red-count">
-          <span><i class="legend-dot legend-red"></i> Merah</span>
-          <input id="ball-red-count" type="number" min="0" max="30" value="5">
+      <div id="balls-config-grid" class="balls-config-grid"></div>
+
+      <div class="balls-add-color">
+        <label>
+          Nama warna baru
+          <input id="ball-new-color-name" type="text" maxlength="24" placeholder="Contoh: Hijau">
         </label>
-        <label for="ball-blue-count">
-          <span><i class="legend-dot legend-blue"></i> Biru</span>
-          <input id="ball-blue-count" type="number" min="0" max="30" value="3">
+        <label>
+          Pilih warna
+          <input id="ball-new-color-value" type="color" value="#22c55e">
         </label>
-        <label for="ball-yellow-count">
-          <span><i class="legend-dot legend-yellow"></i> Kuning</span>
-          <input id="ball-yellow-count" type="number" min="0" max="30" value="2">
-        </label>
+        <button id="ball-add-color" class="balls-button" type="button">+ Tambah warna</button>
       </div>
+      <p class="balls-config-hint">Atur nama, warna, dan jumlah tiap kategori. Total maksimal 30 bola.</p>
 
       <div class="balls-apply-row">
         <button id="ball-apply" class="balls-button balls-apply" type="button">
@@ -72,9 +69,6 @@
         <label for="ball-target-color">
           Warna yang ingin dicari
           <select id="ball-target-color" class="balls-select">
-            <option value="red">Bola Merah</option>
-            <option value="blue">Bola Biru</option>
-            <option value="yellow">Bola Kuning</option>
           </select>
         </label>
         <label for="ball-mode">
@@ -85,6 +79,34 @@
           </select>
         </label>
       </div>
+
+      <section class="balls-event-card" aria-labelledby="ball-event-title">
+        <div class="balls-event-heading">
+          <div>
+            <span class="section-kicker">KEJADIAN KOMBINASI</span>
+            <h3 id="ball-event-title">Atur komposisi bola yang dicari</h3>
+          </div>
+          <label class="balls-event-size" for="ball-event-size">
+            Jumlah diambil
+            <input id="ball-event-size" type="number" min="1" max="30" value="1">
+          </label>
+        </div>
+        <p class="balls-event-help">Contoh: ambil 4 bola, dengan 2 merah dan 2 kuning.</p>
+        <div id="balls-event-composition" class="balls-event-composition"></div>
+        <div class="balls-event-result" aria-live="polite">
+          <span>Peluang komposisi persis ini</span>
+          <strong id="ball-event-probability">—</strong>
+          <small id="ball-event-formula"></small>
+          <small id="ball-event-empirical">Percobaan sesuai: 0 dari 0</small>
+        </div>
+        <p id="ball-event-status" class="balls-event-status" aria-live="polite"></p>
+        <p id="ball-event-outcome" class="balls-event-outcome" aria-live="polite">
+          Belum ada simulasi komposisi.
+        </p>
+        <button id="ball-batch-draw" class="balls-button balls-batch-button" type="button">
+          Ambil 1 bola & cek kejadian
+        </button>
+      </section>
 
       <div class="balls-divider"></div>
       <span class="section-kicker">HASIL PERCOBAAN</span>

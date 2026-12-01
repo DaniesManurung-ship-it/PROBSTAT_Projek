@@ -270,7 +270,7 @@ Pada distribusi Uniform, semua nilai dalam interval [a,b] memiliki kepadatan yan
 f(x)=\frac{1}{b-a},\quad a\le x\le b
 \]
 
-Peluang interval:
+Jika `c` dan `d` berada di dalam interval `[a,b]`, peluang interval:
 
 \[
 P(c\le X\le d)=\frac{d-c}{b-a}
@@ -282,7 +282,7 @@ Mean dan varians:
 E(X)=\frac{a+b}{2},\quad Var(X)=\frac{(b-a)^2}{12}
 \]
 
-Contoh: waktu tunggu seragam antara 10 dan 20 menit. Peluang menunggu 12–16 menit = (16-12)/(20-10)=0,4 atau 40%.
+Contoh: waktu tunggu seragam antara 10 dan 20 menit. Peluang menunggu 12–16 menit = (16-12)/(20-10)=0,4 atau 40%. Jika batas kejadian berada di luar `[a,b]`, hitung hanya bagian interval yang beririsan dengan `[a,b]`.
 
 **Kalkulator — Uniform**
 Input a, b, batas bawah c, dan batas atas d. Tampilkan PDF, peluang interval, mean, varians, dan grafik kepadatan. Validasi a<b dan interval yang ditanyakan berada di domain atau tangani irisan interval dengan domain secara benar.
@@ -316,17 +316,19 @@ Tombol: `Coba Kalkulator Distribusi Normal`.
 
 ## 15. Distribusi Rata-Rata Sampel dan Standard Error
 
-Rata-rata sampel adalah rata-rata dari data yang diambil sebagai sampel. Jika populasi normal, distribusi rata-rata sampel juga normal:
+Rata-rata sampel (X̄) adalah rata-rata dari data yang diambil sebagai sampel. Jika populasi normal, rata-rata sampel juga mengikuti distribusi Normal. Pusatnya sama dengan rata-rata populasi (μ), tetapi penyebarannya lebih kecil.
 
-\[
-\bar X\sim N\left(\mu,\frac{\sigma^2}{n}\right)
-\]
+**Rumus standard error:**
 
-Standard error:
+**SE = σ ÷ √n**
 
-\[
-SE=\frac{\sigma}{\sqrt n}
-\]
+Artinya: bagi simpangan baku populasi (σ) dengan akar dari jumlah data dalam sampel (n). SE menunjukkan seberapa jauh rata-rata sampel biasanya menyebar dari μ.
+
+**Untuk menghitung skor Z rata-rata sampel:**
+
+**Z = (X̄ − μ) ÷ SE**
+
+Artinya: kurangi rata-rata populasi dari rata-rata sampel yang ditanyakan, lalu bagi hasilnya dengan SE.
 
 Standard error mengukur penyebaran distribusi rata-rata sampel. Semakin besar n, standard error semakin kecil. Jika populasi tidak normal, pendekatan normal untuk rata-rata sampel dapat digunakan ketika kondisi Teorema Limit Pusat memadai; jangan menyatakan satu batas n berlaku mutlak untuk semua distribusi.
 

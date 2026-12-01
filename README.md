@@ -62,6 +62,8 @@ Proyek ini menggunakan Vercel Functions untuk menyediakan `/api/interpret` dan `
 3. Klik **Deploy** atau jalankan ulang deployment setelah menambahkan/mengubah environment variable.
 4. Setelah deploy selesai, buka `https://<domain-anda>/api/health`. Nilai `configured` harus `true`. Lalu uji Solver pada website.
 
+Solver menunggu hingga 270 detik untuk setiap permintaan Gemini. Gangguan sementara seperti koneksi terputus atau layanan 502/503/504 akan dicoba ulang otomatis dengan jeda yang makin panjang; fungsi Vercel diatur sampai 300 detik per permintaan. Error permanen seperti API key tidak valid, model tidak ditemukan, atau kuota habis tetap perlu diperbaiki di konfigurasi/akun Gemini. Retry memakai API key dan kuota akun Anda.
+
 Alternatif melalui Vercel CLI dari root proyek:
 
 ```bash

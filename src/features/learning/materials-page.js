@@ -1,5 +1,6 @@
 import materialsMarkdown from '../../../materi.md?raw';
 import { calculateMaterial, getCalculatorDefinition } from './materials-math.js';
+import { formatMathText } from '../../utils/math-text.js';
 
 const STORAGE_KEY = 'probability-3d-learning-progress';
 const categories = [
@@ -115,31 +116,8 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function formatFormula(value) {
-  return value
-    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
-    .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1, $2)')
-    .replace(/\\binom\s+n\s*k/g, 'C(n, k)')
-    .replace(/\\binom\s*(\d+)\s*(\d+)/g, 'C($1, $2)')
-    .replace(/\\times/g, '×')
-    .replace(/\\cdot/g, '·')
-    .replace(/\\sqrt/g, '√')
-    .replace(/\\leq|\\le/g, '≤')
-    .replace(/\\geq|\\ge/g, '≥')
-    .replace(/\\neq/g, '≠')
-    .replace(/\\approx/g, '≈')
-    .replace(/\\mu/g, 'μ')
-    .replace(/\\sigma/g, 'σ')
-    .replace(/\\bar\{x\}/g, 'x̄')
-    .replace(/\\cap/g, '∩')
-    .replace(/\\cup/g, '∪')
-    .replace(/\\sum/g, 'Σ')
-    .replace(/\\left|\\right/g, '')
-    .replace(/\\quad|\\,/g, ' ');
-}
-
 function renderInline(text) {
-  let html = formatFormula(escapeHtml(text));
+  let html = formatMathText(escapeHtml(text));
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   return html;

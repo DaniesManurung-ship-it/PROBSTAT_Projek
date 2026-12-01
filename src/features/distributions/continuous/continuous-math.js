@@ -193,10 +193,10 @@ export function calculateExponential({ lambda, eventType = 'between', c = 0, d =
   const formula = eventType === 'between'
     ? 'P(c ≤ X ≤ d) = F(d) − F(c); F(x) = 1 − e^(−λx), x ≥ 0'
     : eventType === 'lessThan' || eventType === 'lessOrEqual'
-      ? 'P(X ≤ c) = F(c) = 1 − e^(−λc), c ≥ 0'
+      ? 'P(X ≤ c) = 0 jika c < 0; jika c ≥ 0, P(X ≤ c) = 1 − e^(−λc)'
       : eventType === 'exact'
         ? 'P(X = c) = 0 untuk setiap titik pada distribusi kontinu'
-        : 'P(X ≥ c) = e^(−λc), c ≥ 0';
+        : 'P(X ≥ c) = 1 jika c < 0; jika c ≥ 0, P(X ≥ c) = e^(−λc)';
   return makeResult({
     distribution: 'Eksponensial',
     probability,

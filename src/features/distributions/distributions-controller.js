@@ -709,7 +709,7 @@ function renderVisualization(host, result) {
   if (result.distribution === 'Multinomial') {
     const table = document.createElement('div');
     table.className = 'distribution-category-result';
-    table.innerHTML = '<h5>Ringkasan kategori</h5><div class="distribution-category-result-head"><span>Kategori</span><span>pᵢ</span><span>xᵢ</span><span>pᵢˣⁱ</span></div>';
+    table.innerHTML = '<h5>Ringkasan kategori</h5><div class="distribution-category-result-head"><span>Kategori</span><span>pᵢ</span><span>xᵢ</span><span>pᵢ pangkat xᵢ</span></div>';
     result.parameters.categories.forEach((category) => {
       const row = document.createElement('div');
       row.className = 'distribution-category-result-row';

@@ -27,7 +27,7 @@
 .frequency-legend .legend-dot { display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: #4789c5; }
 .frequency-legend .legend-dot.favorable { background: #56d6a0; }
 .experiment-summary { display: flex; flex-direction: column; gap: 12px; }
-.summary-metric { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 9px; border-bottom: 1px solid rgba(164,188,220,.09); }
+.summary-metric { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(164,188,220,.09); }
 .summary-metric span { color: #8fa2ba; font-size: 8px; font-weight: 700; letter-spacing: .06em; }
 .summary-metric b { color: #e4effb; font: 800 16px Manrope, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .summary-metric:nth-child(3) b { color: #78c4ff; }

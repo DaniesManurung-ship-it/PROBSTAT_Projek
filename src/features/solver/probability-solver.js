@@ -57,29 +57,65 @@ let activeAnalysis = 0;
 let pendingInterpretation = null;
 let pendingQuestion = '';
 
-async function requestInterpretation(question, context = {}) {
+const INTERPRETATION_TIMEOUT_MS = 315_000;
+
+function isRetryableInterpretationError(error) {
+  if (error?.requestStatus === 'configuration_error') return false;
+  return error?.retryable === true ||
+    [502, 503, 504].includes(error?.httpStatus);
+}
+
+function wait(durationMs) {
+  return new Promise((resolve) => window.setTimeout(resolve, durationMs));
+}
+
+async function requestInterpretationOnce(question, context = {}, onProgress = () => {}) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 18000);
+  const timeout = setTimeout(() => controller.abort(), INTERPRETATION_TIMEOUT_MS);
+  const startedAt = Date.now();
+  const progressTimer = setInterval(() => {
+    onProgress({ elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000) });
+  }, 15_000);
 
   try {
-    const response = await fetch('/api/interpret', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, ...context }),
-      cache: 'no-store',
-      signal: controller.signal
-    });
+    let response;
+    try {
+      response = await fetch('/api/interpret', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, ...context }),
+        cache: 'no-store',
+        signal: controller.signal
+      });
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        const timeoutError = new Error('Permintaan AI belum selesai.');
+        timeoutError.requestStatus = 'timeout';
+        timeoutError.httpStatus = 504;
+        timeoutError.retryable = true;
+        throw timeoutError;
+      }
+      if (error.name === 'TypeError') error.retryable = true;
+      throw error;
+    }
+
     const body = await response.text();
     let result;
     try {
       result = body ? JSON.parse(body) : null;
     } catch {
-      throw new Error('Server mengirim respons yang tidak valid. Coba lagi.');
+      const error = new Error('Server mengirim respons yang tidak valid.');
+      error.httpStatus = response.status;
+      error.retryable = [502, 503, 504].includes(response.status);
+      throw error;
     }
 
     if (!response.ok) {
       const error = new Error(result?.error || `Layanan interpretasi AI gagal (HTTP ${response.status}).`);
       error.requestStatus = result?.requestStatus || 'error';
+      error.httpStatus = response.status;
+      error.retryable = [502, 503, 504].includes(response.status) &&
+        error.requestStatus !== 'configuration_error';
       throw error;
     }
 
@@ -97,13 +133,29 @@ async function requestInterpretation(question, context = {}) {
         interpretationStatus: validation.data.status
       }
     };
-  } catch (error) {
-    if (error.name === 'AbortError') {
-      throw new Error('Permintaan AI melewati batas waktu. Periksa koneksi lalu coba lagi.');
-    }
-    throw error;
   } finally {
     clearTimeout(timeout);
+    clearInterval(progressTimer);
+  }
+}
+
+async function requestInterpretation(question, context = {}, onRetry = () => {}, onProgress = () => {}) {
+  let retries = 0;
+  const startedAt = Date.now();
+
+  while (true) {
+    try {
+      return await requestInterpretationOnce(question, context, () => {
+        onProgress({ elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000) });
+      });
+    } catch (error) {
+      if (!isRetryableInterpretationError(error)) throw error;
+
+      retries += 1;
+      const delayMs = Math.min(1_000 * (2 ** Math.min(retries - 1, 5)), 30_000);
+      onRetry({ retries, delayMs, error });
+      await wait(delayMs);
+    }
   }
 }
 
@@ -2415,7 +2467,15 @@ async function runAnalysis() {
     'AI sedang memahami maksud matematika dari soal...';
 
   try {
-    const response = await requestInterpretation(rawText);
+    const response = await requestInterpretation(rawText, {}, ({ retries, delayMs }) => {
+      if (requestId !== activeAnalysis) return;
+      ui.status.textContent =
+        `Layanan AI sedang sibuk. Saya tetap mencoba (${retries}); mencoba lagi dalam ${Math.ceil(delayMs / 1000)} detik...`;
+    }, ({ elapsedSeconds }) => {
+      if (requestId !== activeAnalysis) return;
+      ui.status.textContent =
+        `AI masih memproses soal... Waktu tunggu ${elapsedSeconds} detik. Halaman tetap aktif.`;
+    });
     if (requestId !== activeAnalysis) return;
     processInterpretation(response.interpretation, response.diagnostics, rawText);
   } catch (error) {
@@ -2465,6 +2525,14 @@ ui.correctionSubmit.addEventListener('click', async () => {
     const response = await requestInterpretation(question, {
       previousInterpretation,
       correction
+    }, ({ retries, delayMs }) => {
+      if (requestId !== activeAnalysis) return;
+      ui.status.textContent =
+        `Layanan AI sedang sibuk. Saya tetap mencoba (${retries}); mencoba lagi dalam ${Math.ceil(delayMs / 1000)} detik...`;
+    }, ({ elapsedSeconds }) => {
+      if (requestId !== activeAnalysis) return;
+      ui.status.textContent =
+        `AI masih memperbarui interpretasi... Waktu tunggu ${elapsedSeconds} detik. Halaman tetap aktif.`;
     });
     if (requestId !== activeAnalysis) return;
     processInterpretation(response.interpretation, response.diagnostics, question);

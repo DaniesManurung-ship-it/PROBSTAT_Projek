@@ -4,6 +4,8 @@ import { OrbitControls } from
   'three/addons/controls/OrbitControls.js';
 import { observeRendererSize } from '../../utils/visualization/observe-renderer-size.js';
 import { getSceneThemeColors, subscribeToThemeChange } from '../../app/theme.js';
+import { MAX_BALL_COUNT, validateBallConfiguration } from './balls-config.js';
+import { calculateCompositionProbability } from './balls-probability.js';
 
 /* ======================================
    BALL PROBABILITY LABORATORY
@@ -11,11 +13,11 @@ import { getSceneThemeColors, subscribeToThemeChange } from '../../app/theme.js'
 
 const $ = (id) => document.getElementById(id);
 
-const COLORS = {
-  red:    { label: 'MERAH',  hex: 0xe75059, css: '#e75059' },
-  blue:   { label: 'BIRU',   hex: 0x368ce8, css: '#368ce8' },
-  yellow: { label: 'KUNING', hex: 0xf2c94c, css: '#f2c94c' }
-};
+const DEFAULT_COLORS = [
+  { id: 'red', label: 'Merah', css: '#e75059', count: 5 },
+  { id: 'blue', label: 'Biru', css: '#368ce8', count: 3 },
+  { id: 'yellow', label: 'Kuning', css: '#f2c94c', count: 2 }
+];
 
 /* ======================================
    MATH HELPERS
@@ -32,9 +34,19 @@ function simplifyFraction(num, den) {
 function startBallsLab() {
   const ui = {
     host:       $('balls-scene'),
-    red:        $('ball-red-count'),
-    blue:       $('ball-blue-count'),
-    yellow:     $('ball-yellow-count'),
+    colorConfig: $('balls-config-grid'),
+    legend:     $('balls-legend'),
+    newColorName: $('ball-new-color-name'),
+    newColorValue: $('ball-new-color-value'),
+    addColor:   $('ball-add-color'),
+    eventSize: $('ball-event-size'),
+    eventComposition: $('balls-event-composition'),
+    eventProbability: $('ball-event-probability'),
+    eventFormula: $('ball-event-formula'),
+    eventEmpirical: $('ball-event-empirical'),
+    eventStatus: $('ball-event-status'),
+    eventOutcome: $('ball-event-outcome'),
+    batchDraw: $('ball-batch-draw'),
     target:     $('ball-target-color'),
     mode:       $('ball-mode'),
     apply:      $('ball-apply'),
@@ -59,9 +71,6 @@ function startBallsLab() {
 
   const extras = {
     totalBadge: $('ball-total-badge'),
-    legendRed: $('legend-red'),
-    legendBlue: $('legend-blue'),
-    legendYellow: $('legend-yellow'),
     configTotal: $('config-total-label'),
     nextDetail: $('ball-next-detail'),
     theoryLabel: $('ball-theory-label'),
@@ -75,9 +84,13 @@ function startBallsLab() {
      STATE
   ====================================== */
 
-  let initialCounts = { red: 5, blue: 3, yellow: 2 };
-  let initialTotal = 10;
-  let initialTargetCount = 5;
+  let colorConfigs = DEFAULT_COLORS.map((color) => ({ ...color }));
+  let activeColors = DEFAULT_COLORS.map((color) => ({ ...color }));
+  let initialTotal = activeColors.reduce((sum, color) => sum + color.count, 0);
+  let colorSequence = 0;
+  let eventComposition = { red: 1, blue: 0, yellow: 0 };
+  let eventTrials = 0;
+  let eventMatches = 0;
 
   let allBalls      = [];
   let remainingBalls = [];
@@ -186,6 +199,229 @@ function startBallsLab() {
 
   const sphereGeometry = new THREE.SphereGeometry(0.18, 32, 24);
 
+  function getActiveColor(id) {
+    return activeColors.find((color) => color.id === id);
+  }
+
+  function renderColorConfiguration() {
+    ui.colorConfig.replaceChildren();
+
+    for (const color of colorConfigs) {
+      const card = document.createElement('div');
+      card.className = 'balls-config-item';
+
+      const heading = document.createElement('div');
+      heading.className = 'balls-config-item-heading';
+
+      const nameLabel = document.createElement('label');
+      nameLabel.textContent = 'Nama warna';
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.maxLength = 24;
+      nameInput.value = color.label;
+      nameInput.dataset.colorId = color.id;
+      nameInput.dataset.colorField = 'label';
+      nameInput.setAttribute('aria-label', `Nama warna ${color.label}`);
+      nameLabel.appendChild(nameInput);
+      heading.appendChild(nameLabel);
+
+      const removeButton = document.createElement('button');
+      removeButton.type = 'button';
+      removeButton.className = 'balls-remove-color';
+      removeButton.dataset.removeColor = color.id;
+      removeButton.textContent = '×';
+      removeButton.setAttribute('aria-label', `Hapus warna ${color.label}`);
+      heading.appendChild(removeButton);
+
+      const colorLabel = document.createElement('label');
+      colorLabel.className = 'balls-color-picker-label';
+      colorLabel.textContent = 'Warna bola';
+      const colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.value = color.css;
+      colorInput.dataset.colorId = color.id;
+      colorInput.dataset.colorField = 'css';
+      colorInput.setAttribute('aria-label', `Pilih warna bola ${color.label}`);
+      colorLabel.appendChild(colorInput);
+
+      const countLabel = document.createElement('label');
+      countLabel.className = 'balls-count-label';
+      countLabel.textContent = 'Jumlah bola';
+      const countInput = document.createElement('input');
+      countInput.type = 'number';
+      countInput.min = '0';
+      countInput.max = String(MAX_BALL_COUNT);
+      countInput.step = '1';
+      countInput.value = color.count;
+      countInput.dataset.colorId = color.id;
+      countInput.dataset.colorField = 'count';
+      countInput.setAttribute('aria-label', `Jumlah bola ${color.label}`);
+      countLabel.appendChild(countInput);
+
+      card.append(heading, colorLabel, countLabel);
+      ui.colorConfig.appendChild(card);
+    }
+  }
+
+  function renderTargetOptions(selectedId = ui.target.value) {
+    ui.target.replaceChildren();
+    for (const color of activeColors) {
+      const option = document.createElement('option');
+      option.value = color.id;
+      option.textContent = `Bola ${color.label}`;
+      ui.target.appendChild(option);
+    }
+    ui.target.value = getActiveColor(selectedId) ? selectedId : activeColors[0].id;
+  }
+
+  function renderLegend() {
+    ui.legend.replaceChildren();
+    for (const color of activeColors) {
+      const item = document.createElement('span');
+      const swatch = document.createElement('i');
+      swatch.className = 'balls-legend-swatch';
+      swatch.style.backgroundColor = color.css;
+
+      const label = document.createElement('span');
+      label.textContent = `${color.label}: `;
+      const count = document.createElement('b');
+      count.textContent = remainingBalls.filter((ball) => ball.color === color.id).length;
+      label.appendChild(count);
+      item.append(swatch, label);
+      ui.legend.appendChild(item);
+    }
+  }
+
+  function renderEventComposition() {
+      const previous = eventComposition;
+      eventComposition = Object.fromEntries(
+        activeColors.map((color) => [color.id, previous[color.id] || 0])
+      );
+      if (Object.values(eventComposition).every((count) => count === 0)) {
+        eventComposition[ui.target.value] = 1;
+        ui.eventSize.value = '1';
+      } else {
+        const selectedTotal = Object.values(eventComposition)
+          .reduce((sum, count) => sum + count, 0);
+        if (selectedTotal > 0) ui.eventSize.value = String(selectedTotal);
+      }
+
+      ui.eventComposition.replaceChildren();
+      for (const color of activeColors) {
+        const label = document.createElement('label');
+        label.className = 'balls-event-color';
+
+        const name = document.createElement('span');
+        const swatch = document.createElement('i');
+        swatch.className = 'balls-legend-swatch';
+        swatch.style.backgroundColor = color.css;
+        name.append(swatch, document.createTextNode(color.label));
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.max = String(MAX_BALL_COUNT);
+        input.step = '1';
+        input.value = eventComposition[color.id];
+        input.dataset.eventColorId = color.id;
+        input.setAttribute('aria-label', `Jumlah bola ${color.label} pada kejadian`);
+        label.append(name, input);
+        ui.eventComposition.appendChild(label);
+      }
+    }
+
+  function getEventSelection() {
+      const draws = ui.eventSize.valueAsNumber;
+      const selected = activeColors.map((color) => eventComposition[color.id] ?? 0);
+      const selectedTotal = selected.reduce((sum, count) => sum + count, 0);
+      const available = ui.mode.value === 'with' ? allBalls : remainingBalls;
+
+      if (!Number.isInteger(draws) || draws < 1 || draws > MAX_BALL_COUNT) {
+        return { error: `Jumlah pengambilan harus antara 1–${MAX_BALL_COUNT}.` };
+      }
+      if (selected.some((count) => !Number.isInteger(count) || count < 0 || count > MAX_BALL_COUNT)) {
+        return { error: `Jumlah bola tiap warna harus antara 0–${MAX_BALL_COUNT}.` };
+      }
+      if (selectedTotal !== draws) {
+        return { error: `Jumlah komposisi (${selectedTotal}) harus sama dengan jumlah pengambilan (${draws}).` };
+      }
+      if (ui.mode.value === 'without' && draws > available.length) {
+        return { error: `Bola yang tersedia hanya ${available.length}; tidak cukup untuk mengambil ${draws} bola tanpa pengembalian.` };
+      }
+
+      return {
+        error: '',
+        draws,
+        selected,
+        available,
+        populations: activeColors.map((color) =>
+          available.filter((ball) => ball.color === color.id).length
+        )
+      };
+    }
+
+  function factorialLabel(value) {
+    return value < 2 ? '1' : `${value}!`;
+  }
+
+  function updateEventPanel() {
+      const selection = getEventSelection();
+      const withReplacement = ui.mode.value === 'with';
+      const availableTotal = selection.available
+        ? selection.available.length
+        : (withReplacement ? allBalls.length : remainingBalls.length);
+
+      ui.eventStatus.textContent = selection.error;
+      ui.batchDraw.disabled = Boolean(animation) || Boolean(selection.error);
+      if (!selection.error) {
+        ui.batchDraw.textContent =
+          `Ambil ${selection.draws} bola & cek kejadian`;
+        const probability = calculateCompositionProbability(
+          selection.populations,
+          selection.selected,
+          withReplacement
+        );
+        ui.eventProbability.textContent = `${(probability * 100).toFixed(2)}%`;
+
+        const compositionDescription = selection.selected
+          .map((count, index) => count ? `${count} ${activeColors[index].label.toLowerCase()}` : '')
+          .filter(Boolean)
+          .join(' + ');
+        if (withReplacement) {
+          const denominator = selection.selected
+            .filter((count) => count > 0)
+            .map(factorialLabel)
+            .join(' × ');
+          const coefficient = `${factorialLabel(selection.draws)}/(${denominator})`;
+          const terms = selection.selected
+            .map((count, index) => count
+              ? `(${selection.populations[index]}/${availableTotal})^${count}`
+              : '')
+            .filter(Boolean)
+            .join(' × ');
+          ui.eventFormula.textContent =
+            `P(${compositionDescription}) = ${coefficient} × ${terms} ≈ ${(probability * 100).toFixed(2)}%`;
+        } else {
+          const numerator = selection.selected
+            .map((count, index) => count
+              ? `C(${selection.populations[index]}, ${count})`
+              : '')
+            .filter(Boolean)
+            .join(' × ');
+          ui.eventFormula.textContent =
+            `P(${compositionDescription}) = (${numerator}) / C(${availableTotal}, ${selection.draws}) ≈ ${(probability * 100).toFixed(2)}%`;
+        }
+      } else {
+        ui.batchDraw.textContent = 'Periksa komposisi pengambilan';
+        ui.eventProbability.textContent = '—';
+        ui.eventFormula.textContent = selection.error;
+      }
+
+      const empirical = eventTrials > 0 ? (eventMatches / eventTrials) * 100 : 0;
+      ui.eventEmpirical.textContent =
+        `Percobaan sesuai: ${eventMatches} dari ${eventTrials} (${empirical.toFixed(2)}%)`;
+  }
+
   function getBallPosition(index) {
     const layer = Math.floor(index / 6);
     const slot  = index % 6;
@@ -211,11 +447,10 @@ function startBallsLab() {
     clearBalls();
     let index = 0;
 
-    for (const color of ['red', 'blue', 'yellow']) {
-      const amount = initialCounts[color];
-      for (let i = 0; i < amount; i++) {
+    for (const color of activeColors) {
+      for (let i = 0; i < color.count; i++) {
         const material = new THREE.MeshPhysicalMaterial({
-          color: COLORS[color].hex,
+          color: color.css,
           roughness: 0.22, metalness: 0.05,
           clearcoat: 0.9, clearcoatRoughness: 0.15
         });
@@ -224,7 +459,7 @@ function startBallsLab() {
         mesh.position.copy(home);
         mesh.castShadow = true;
         ballGroup.add(mesh);
-        allBalls.push({ color, mesh, home: home.clone() });
+        allBalls.push({ color: color.id, mesh, home: home.clone() });
         index++;
       }
     }
@@ -342,7 +577,8 @@ function startBallsLab() {
       (b) => b.color === target
     ).length;
 
-    const theoreticalPct = initialTargetCount / initialTotal * 100;
+    const targetColor = getActiveColor(target);
+    const theoreticalPct = targetColor.count / initialTotal * 100;
     const conditionalPct = remainingTotal > 0
       ? (remainingFavorable / remainingTotal) * 100 : 0;
     const empiricalPct = drawCount > 0
@@ -364,7 +600,7 @@ function startBallsLab() {
       `dari ${remainingTotal} bola tersisa`;
 
     /* Formula */
-    const colorLabel = COLORS[target].label.toLowerCase();
+    const colorLabel = targetColor.label.toLowerCase();
     liveUI.formulaExpr.textContent =
       `P(bola ${colorLabel}) = ${remainingFavorable} / ${remainingTotal}`;
     liveUI.formulaResult.textContent = remainingTotal > 0
@@ -395,18 +631,23 @@ function startBallsLab() {
       const e   = liveHistory[i];
       const row = document.createElement('div');
       row.className = `live-prob-log-entry${e.isHit ? ' is-hit' : ''}`;
-      row.innerHTML = `
-        <span class="log-num">${e.num}</span>
-        <span class="log-result${e.isHit ? ' hit' : ''}">
-          ${e.colorLabel}${e.isHit ? ' ✓' : ''}
-        </span>
-        <span class="log-formula">
-          ${e.favorableBefore}/${e.totalBefore}
-        </span>
-        <span class="log-pct${e.isHit ? ' hit' : ''}">
-          ${e.pctBefore.toFixed(2)}%
-        </span>
-      `;
+      const number = document.createElement('span');
+      number.className = 'log-num';
+      number.textContent = e.num;
+
+      const result = document.createElement('span');
+      result.className = `log-result${e.isHit ? ' hit' : ''}`;
+      result.textContent = `${e.colorLabel}${e.isHit ? ' ✓' : ''}`;
+
+      const formula = document.createElement('span');
+      formula.className = 'log-formula';
+      formula.textContent = `${e.favorableBefore}/${e.totalBefore}`;
+
+      const percentage = document.createElement('span');
+      percentage.className = `log-pct${e.isHit ? ' hit' : ''}`;
+      percentage.textContent = `${e.pctBefore.toFixed(2)}%`;
+
+      row.append(number, result, formula, percentage);
       liveUI.log.appendChild(row);
     }
   }
@@ -430,6 +671,8 @@ function startBallsLab() {
     const availableTotal =
       ui.mode.value === 'with' ? initialTotal : remainingBalls.length;
 
+    const targetColor = getActiveColor(target);
+    const initialTargetCount = targetColor.count;
     const theoretical = (initialTargetCount / initialTotal) * 100;
     const empirical   = drawCount > 0 ? (hitCount / drawCount) * 100 : 0;
     const nextChance  = availableTotal > 0
@@ -446,12 +689,7 @@ function startBallsLab() {
     if (extras.totalBadge) extras.totalBadge.textContent =
       `${availableTotal} Bola dalam Wadah`;
     if (extras.configTotal) extras.configTotal.textContent = initialTotal;
-    if (extras.legendRed) extras.legendRed.textContent =
-      remainingBalls.filter((ball) => ball.color === 'red').length;
-    if (extras.legendBlue) extras.legendBlue.textContent =
-      remainingBalls.filter((ball) => ball.color === 'blue').length;
-    if (extras.legendYellow) extras.legendYellow.textContent =
-      remainingBalls.filter((ball) => ball.color === 'yellow').length;
+    renderLegend();
     if (extras.nextDetail) extras.nextDetail.textContent =
       `(${favorableRemaining} dari ${availableTotal} tersisa)`;
     if (extras.theoryLabel) extras.theoryLabel.textContent =
@@ -467,16 +705,20 @@ function startBallsLab() {
       ? 'dengan pengembalian' : 'tanpa pengembalian';
 
     if (drawCount === 0) {
+      const colorSummary = activeColors
+        .map((color) => `${color.count} bola ${color.label.toLowerCase()}`)
+        .join(', ');
       ui.insight.textContent =
-        `Terdapat ${initialCounts.red} bola merah, ${initialCounts.blue} bola biru, dan ${initialCounts.yellow} bola kuning. Peluang awal mendapatkan bola ${COLORS[target].label.toLowerCase()} adalah ${theoretical.toFixed(2)}%.`;
+        `Terdapat ${colorSummary}. Peluang awal mendapatkan bola ${targetColor.label.toLowerCase()} adalah ${theoretical.toFixed(2)}%.`;
     } else {
       ui.insight.textContent =
-        `Dari ${drawCount} pengambilan, ${hitCount} bola berwarna ${COLORS[target].label.toLowerCase()}. Frekuensi percobaan adalah ${empirical.toFixed(2)}%. Pengambilan dilakukan ${modeName}. Peluang pengambilan selanjutnya sekarang ${nextChance.toFixed(2)}%.`;
+        `Dari ${drawCount} pengambilan, ${hitCount} bola berwarna ${targetColor.label.toLowerCase()}. Frekuensi percobaan adalah ${empirical.toFixed(2)}%. Pengambilan dilakukan ${modeName}. Peluang pengambilan selanjutnya sekarang ${nextChance.toFixed(2)}%.`;
     }
 
     ui.draw.disabled = Boolean(animation) || (
       ui.mode.value === 'without' && remainingBalls.length === 0
     );
+    updateEventPanel();
   }
 
   /* ======================================
@@ -484,9 +726,17 @@ function startBallsLab() {
   ====================================== */
 
   function setSettingsDisabled(disabled) {
-    ui.red.disabled    = disabled;
-    ui.blue.disabled   = disabled;
-    ui.yellow.disabled = disabled;
+    ui.colorConfig.querySelectorAll('input, button').forEach((element) => {
+      element.disabled = disabled;
+    });
+    ui.newColorName.disabled = disabled;
+    ui.newColorValue.disabled = disabled;
+    ui.addColor.disabled = disabled;
+    ui.eventSize.disabled = disabled;
+    ui.eventComposition.querySelectorAll('input').forEach((element) => {
+      element.disabled = disabled;
+    });
+    ui.batchDraw.disabled = disabled;
     ui.target.disabled = disabled;
     ui.mode.disabled   = disabled;
     ui.apply.disabled  = disabled;
@@ -495,38 +745,32 @@ function startBallsLab() {
   function applyConfig() {
     if (animation) return;
 
-    const counts = {
-      red:    Number(ui.red.value),
-      blue:   Number(ui.blue.value),
-      yellow: Number(ui.yellow.value)
-    };
-
-    const valid = Object.values(counts).every(
-      (v) => Number.isInteger(v) && v >= 0 && v <= 30
-    );
-    const total = counts.red + counts.blue + counts.yellow;
-
-    if (!valid || total < 1 || total > 30) {
-      ui.status.textContent =
-        'Jumlah setiap warna harus 0–30 dan total bola harus antara 1–30.';
+    const validation = validateBallConfiguration(colorConfigs);
+    if (validation.error) {
+      ui.status.textContent = validation.error;
       return;
     }
 
-    initialCounts       = counts;
-    initialTotal        = total;
-    initialTargetCount  = counts[ui.target.value];
+    activeColors = colorConfigs.map((color) => ({ ...color }));
+    initialTotal = validation.total;
+    renderTargetOptions();
+    renderEventComposition();
 
     drawCount  = 0;
     hitCount   = 0;
+    eventTrials = 0;
+    eventMatches = 0;
     liveHistory = [];
     preDrawInfo = null;
 
     ui.last.textContent = 'Belum ada';
+    ui.eventOutcome.textContent = 'Belum ada simulasi komposisi.';
     setSettingsDisabled(false);
+    renderColorConfiguration();
     createBalls();
 
     ui.status.textContent =
-      `Konfigurasi berhasil diterapkan. Terdapat ${total} bola di dalam wadah.`;
+      `Konfigurasi berhasil diterapkan. Terdapat ${initialTotal} bola di dalam wadah.`;
 
     updateStats();
     if (liveUI) updateLivePanel();
@@ -572,6 +816,74 @@ function startBallsLab() {
     updateStats();
   }
 
+  function drawBatch() {
+    if (animation) return;
+    const selection = getEventSelection();
+    if (selection.error) {
+      ui.eventStatus.textContent = selection.error;
+      return;
+    }
+
+    const withReplacement = ui.mode.value === 'with';
+    const target = ui.target.value;
+    const workingPool = withReplacement ? allBalls : [...remainingBalls];
+    const selectedBalls = [];
+
+    for (let index = 0; index < selection.draws; index += 1) {
+      const pool = withReplacement ? allBalls : workingPool;
+      const totalBefore = pool.length;
+      const favorableBefore = pool.filter((ball) => ball.color === target).length;
+      const selectedIndex = Math.floor(Math.random() * pool.length);
+      const ball = withReplacement
+        ? pool[selectedIndex]
+        : workingPool.splice(selectedIndex, 1)[0];
+      selectedBalls.push(ball);
+      liveHistory.push({
+        num: liveHistory.length + 1,
+        colorLabel: getActiveColor(ball.color).label,
+        isHit: ball.color === target,
+        totalBefore,
+        favorableBefore,
+        pctBefore: (favorableBefore / totalBefore) * 100
+      });
+    }
+
+    const actualCounts = activeColors.map((color) =>
+      selectedBalls.filter((ball) => ball.color === color.id).length
+    );
+    const matches = actualCounts.every(
+      (count, index) => count === selection.selected[index]
+    );
+    eventTrials += 1;
+    if (matches) eventMatches += 1;
+
+    drawCount += selectedBalls.length;
+    hitCount += selectedBalls.filter((ball) => ball.color === target).length;
+
+    if (!withReplacement) {
+      const selectedSet = new Set(selectedBalls);
+      remainingBalls = remainingBalls.filter((ball) => !selectedSet.has(ball));
+      selectedBalls.forEach((ball) => {
+        ball.mesh.visible = false;
+      });
+    }
+
+    const outcome = activeColors
+      .map((color, index) => actualCounts[index]
+        ? `${actualCounts[index]} ${color.label.toLowerCase()}`
+        : '')
+      .filter(Boolean)
+      .join(', ');
+    ui.last.textContent = outcome;
+    ui.status.textContent =
+      `Batch mengambil ${selectedBalls.length} bola: ${outcome}. Komposisi ${matches ? 'sesuai' : 'tidak sesuai'} kejadian yang dicari.`;
+    ui.eventOutcome.textContent =
+      `Hasil batch: ${outcome}. ${matches ? 'Komposisi cocok.' : 'Komposisi tidak cocok.'}`;
+
+    updateStats();
+    if (liveUI) updateLivePanel();
+  }
+
   /* ======================================
      SELESAI MENGAMBIL BOLA
   ====================================== */
@@ -582,16 +894,17 @@ function startBallsLab() {
     const favorable = ball.color === ui.target.value;
     if (favorable) hitCount++;
 
-    ui.last.textContent = COLORS[ball.color].label;
+    const colorLabel = getActiveColor(ball.color).label;
+    ui.last.textContent = colorLabel;
     ui.status.textContent =
-      `Hasil pengambilan ke-${drawCount}: bola ${COLORS[ball.color].label.toLowerCase()}.`;
+      `Hasil pengambilan ke-${drawCount}: bola ${colorLabel.toLowerCase()}.`;
 
     /* Log this draw */
     if (preDrawInfo) {
       const isHit = ball.color === preDrawInfo.targetColor;
       liveHistory.push({
         num:             liveHistory.length + 1,
-        colorLabel:      COLORS[ball.color].label,
+        colorLabel,
         isHit,
         totalBefore:     preDrawInfo.totalBefore,
         favorableBefore: preDrawInfo.favorableBefore,
@@ -636,6 +949,8 @@ function startBallsLab() {
 
     drawCount  = 0;
     hitCount   = 0;
+    eventTrials = 0;
+    eventMatches = 0;
     liveHistory = [];
     preDrawInfo = null;
 
@@ -648,6 +963,7 @@ function startBallsLab() {
     }
 
     ui.last.textContent   = 'Belum ada';
+    ui.eventOutcome.textContent = 'Belum ada simulasi komposisi.';
     ui.status.textContent =
       'Eksperimen direset. Semua bola telah dikembalikan ke wadah.';
 
@@ -714,6 +1030,58 @@ function startBallsLab() {
   ui.apply.addEventListener('click', applyConfig);
   ui.draw.addEventListener('click', drawBall);
   ui.reset.addEventListener('click', resetExperiment);
+  ui.colorConfig.addEventListener('input', (event) => {
+    const input = event.target.closest('[data-color-id][data-color-field]');
+    if (!input) return;
+
+    const color = colorConfigs.find((item) => item.id === input.dataset.colorId);
+    if (!color) return;
+
+    const field = input.dataset.colorField;
+    color[field] = field === 'count' ? Number(input.value) : input.value;
+  });
+  ui.colorConfig.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-remove-color]');
+    if (!button) return;
+
+    if (colorConfigs.length <= 1) {
+      ui.status.textContent = 'Sedikitnya satu jenis warna harus tersedia.';
+      return;
+    }
+
+    colorConfigs = colorConfigs.filter((color) => color.id !== button.dataset.removeColor);
+    renderColorConfiguration();
+  });
+  ui.eventSize.addEventListener('input', updateEventPanel);
+  ui.eventComposition.addEventListener('input', (event) => {
+    const input = event.target.closest('[data-event-color-id]');
+    if (!input) return;
+    eventComposition[input.dataset.eventColorId] = Number(input.value);
+    updateEventPanel();
+  });
+  ui.batchDraw.addEventListener('click', drawBatch);
+  ui.addColor.addEventListener('click', () => {
+    const label = ui.newColorName.value.trim();
+    if (!label || label.length > 24) {
+      ui.status.textContent = 'Isi nama warna dengan maksimal 24 karakter.';
+      return;
+    }
+    if (colorConfigs.some((color) => color.label.trim().toLocaleLowerCase() === label.toLocaleLowerCase())) {
+      ui.status.textContent = 'Nama warna tersebut sudah digunakan.';
+      return;
+    }
+
+    colorSequence += 1;
+    colorConfigs.push({
+      id: `custom-${colorSequence}`,
+      label,
+      css: ui.newColorValue.value,
+      count: 0
+    });
+    renderColorConfiguration();
+    ui.newColorName.value = '';
+    ui.status.textContent = `${label} ditambahkan. Atur jumlahnya, lalu terapkan konfigurasi.`;
+  });
 
   if (extras.drawFive) {
     extras.drawFive.addEventListener('click', () => {
@@ -748,9 +1116,9 @@ function startBallsLab() {
   }
 
   ui.target.addEventListener('change', () => {
-    initialTargetCount = initialCounts[ui.target.value];
     liveHistory = [];
     preDrawInfo = null;
+    ui.eventOutcome.textContent = 'Target warna diperbarui.';
     updateStats();
     if (liveUI) updateLivePanel();
   });
@@ -758,6 +1126,7 @@ function startBallsLab() {
   ui.mode.addEventListener('change', () => {
     liveHistory = [];
     preDrawInfo = null;
+    ui.eventOutcome.textContent = 'Metode pengambilan diperbarui.';
     updateStats();
     if (liveUI) updateLivePanel();
   });
@@ -768,6 +1137,9 @@ function startBallsLab() {
      START
   ====================================== */
 
+  renderColorConfiguration();
+  renderTargetOptions();
+  renderEventComposition();
   createBalls();
   animate();
 
